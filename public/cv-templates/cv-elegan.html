@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id" data-tema="cokelat">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV Elegan — KARIREA</title>
+<style>
+/* Tema warna: ubah atribut data-tema pada <html> (teal | gelap | merah | cokelat) */
+:root{--aksen:#1F8A8C;--gelap:#16313A;--muda:#E8F4F4;--teks:#1F2933;--redup:#5B6770;--garis:#D5DEE0}
+[data-tema="teal"]{--aksen:#1F8A8C;--gelap:#16313A;--muda:#E8F4F4;--garis:#D5DEE0}
+[data-tema="gelap"]{--aksen:#16313A;--gelap:#16313A;--muda:#ECEFF0;--garis:#D3D9DB}
+[data-tema="merah"]{--aksen:#C94B4B;--gelap:#5A1F1F;--muda:#FBECEC;--garis:#EBD5D5}
+[data-tema="cokelat"]{--aksen:#6B4B14;--gelap:#3A2A0C;--muda:#F6EFE3;--garis:#E4D8C3}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Arial,"Liberation Sans",Helvetica,sans-serif;font-size:9.5pt;line-height:1.45;color:var(--teks);background:#e5e7eb;padding:8mm 0}
+.halaman{width:210mm;min-height:297mm;margin:0 auto;background:#fff;padding:15mm 17mm;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+@page{size:A4;margin:0}
+@media print{body{background:none;padding:0}.halaman{box-shadow:none;margin:0}}
+
+/* Kepala tengah dengan garis ganda */
+.kepala{text-align:center;padding-bottom:5mm;border-bottom:3px solid var(--aksen);position:relative}
+.kepala::after{content:"";position:absolute;left:0;right:0;bottom:-2mm;height:1px;background:var(--aksen)}
+h1{font-size:24pt;line-height:1.1;font-weight:700;text-transform:uppercase;letter-spacing:7px;color:var(--gelap);padding-left:7px}
+.posisi{margin-top:2mm;font-size:9.5pt;text-transform:uppercase;letter-spacing:3.2px;color:var(--redup)}
+.kontak{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:1mm 0;margin-top:4mm;font-size:8.5pt}
+.kontak li+li::before{content:"◆";color:var(--aksen);font-size:5pt;vertical-align:middle;margin:0 3.5mm}
+
+/* Badan: kolom utama + kolom samping dengan garis tegak */
+.badan{display:grid;grid-template-columns:1fr 57mm;margin-top:9mm}
+.samping{margin-left:7mm;padding-left:6mm;border-left:1px solid var(--garis)}
+section+section{margin-top:6mm}
+
+h2{position:relative;padding-top:3mm;margin-bottom:3mm;font-size:9pt;font-weight:700;text-transform:uppercase;letter-spacing:2.2px;color:var(--aksen)}
+h2::before{content:"";position:absolute;top:0;left:0;width:10mm;height:2px;background:var(--aksen)}
+
+.entri{margin-bottom:3.8mm;break-inside:avoid}
+.judul{font-size:10pt;font-weight:700;color:var(--gelap)}
+.meta{font-size:9pt;font-style:italic;color:var(--redup)}
+.tgl{font-size:8pt;font-weight:700;font-style:normal;text-transform:uppercase;letter-spacing:.8px;color:var(--aksen)}
+.poin{list-style:none;margin-top:1mm}
+.poin li{position:relative;padding-left:4mm;margin-top:.8mm}
+.poin li::before{content:"–";position:absolute;left:0;font-weight:700;color:var(--aksen)}
+.kelompok{font-size:9pt;font-weight:700;color:var(--gelap);margin:2.2mm 0 .3mm}
+.kelompok:first-child{margin-top:0}
+.daftar{list-style:none}
+.daftar li{padding:1.2mm 0;border-bottom:1px dotted var(--garis)}
+.daftar li:last-child{border-bottom:0}
+.kotak{background:var(--muda);padding:3mm 3.5mm}
+
+/* Foto: ganti <svg> dengan <img src="..." alt="Foto profil"> ; hapus div.foto jika tanpa foto.
+   Bentuk lewat data-bentuk: potret | bulat | persegi */
+.foto{width:32mm;height:42mm;margin:1.2mm auto 8mm;background:var(--muda);color:var(--aksen);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 1.2mm #fff,0 0 0 calc(1.2mm + 1px) var(--aksen)}
+.foto svg{width:50%;height:auto}
+.foto img{width:100%;height:100%;object-fit:cover}
+.foto[data-bentuk="bulat"]{width:34mm;height:34mm;border-radius:50%}
+.foto[data-bentuk="persegi"]{width:34mm;height:34mm;border-radius:0}
+.foto[data-bentuk="potret"]{width:30mm;height:38mm;border-radius:2mm}
+</style>
+</head>
+<body>
+<div class="halaman">
+
+  <header class="kepala">
+    <h1>Nama Lengkap</h1>
+    <p class="posisi">Posisi yang Dilamar</p>
+    <ul class="kontak">
+      <li>Kota Anda, Indonesia</li>
+      <li>0812-3456-7890</li>
+      <li>nama@email.com</li>
+      <li>linkedin.com/in/namaanda</li>
+      <li>namaanda.com</li>
+    </ul>
+  </header>
+
+  <div class="badan">
+    <main>
+      <section>
+        <h2>Ringkasan</h2>
+        <p>Lulusan Teknik Informatika yang teliti dan cepat belajar, berpengalaman membangun aplikasi web serta bekerja dalam tim proyek. Mencari posisi untuk menerapkan kemampuan analisis dan komunikasi demi hasil nyata bagi perusahaan.</p>
+      </section>
+
+      <section>
+        <h2>Pengalaman Kerja</h2>
+        <div class="entri">
+          <div class="judul">Web Developer Magang</div>
+          <div class="meta">PT Contoh Digital, Kota Anda &nbsp;·&nbsp; <span class="tgl">Jan 2025 – Jun 2025</span></div>
+          <ul class="poin">
+            <li>Membangun fitur laporan penjualan dengan Laravel dan MySQL.</li>
+            <li>Memangkas waktu muat halaman utama sekitar 30% lewat optimasi query.</li>
+            <li>Berkoordinasi dengan tim desain dan QA dalam sprint dua mingguan.</li>
+          </ul>
+        </div>
+        <div class="entri">
+          <div class="judul">Asisten Laboratorium</div>
+          <div class="meta">Lab Pemrograman, Universitas Contoh &nbsp;·&nbsp; <span class="tgl">Sep 2023 – Des 2024</span></div>
+          <ul class="poin">
+            <li>Membimbing 40 mahasiswa pada praktikum pemrograman web.</li>
+            <li>Menyusun modul dan soal latihan setiap semester.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Pencapaian</h2>
+        <div class="kelompok">Penghargaan</div>
+        <ul class="poin">
+          <li>Juara 2 Hackathon Kampus 2024 (aplikasi manajemen UMKM).</li>
+          <li>Menyelesaikan 5 proyek PBL dengan nilai A.</li>
+        </ul>
+        <div class="kelompok">Pelatihan</div>
+        <ul class="poin">
+          <li>Sertifikat Dasar Laravel, kelas daring (2024).</li>
+        </ul>
+      </section>
+    </main>
+
+    <aside class="samping">
+      <div class="foto" data-bentuk="potret"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></div>
+
+      <section>
+        <h2>Pendidikan</h2>
+        <div class="entri">
+          <div class="judul">S1 Teknik Informatika</div>
+          <div class="meta">Universitas Contoh, Kota Anda</div>
+          <div class="tgl">Agu 2021 – Jul 2025</div>
+          <div class="meta">IPK 3,70 / 4,00</div>
+        </div>
+        <div class="entri">
+          <div class="judul">SMA Negeri 1 Contoh (IPA)</div>
+          <div class="meta">Kota Anda</div>
+          <div class="tgl">Jul 2018 – Jun 2021</div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Keahlian</h2>
+        <ul class="daftar">
+          <li>PHP dan Laravel</li>
+          <li>JavaScript dan Tailwind CSS</li>
+          <li>MySQL dan SQLite</li>
+          <li>Git dan GitHub</li>
+          <li>Komunikasi dan kerja tim</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Minat</h2>
+        <div class="kotak">Membaca buku teknologi, fotografi, dan bulu tangkis.</div>
+      </section>
+    </aside>
+  </div>
+
+</div>
+</body>
+</html>

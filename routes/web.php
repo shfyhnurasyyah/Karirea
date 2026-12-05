@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\CvController;
 use App\Http\Controllers\PlagiatController;
 use App\Http\Controllers\ResumeController;
+use App\Http\Controllers\ResumeTampilanController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -47,3 +48,4 @@ Route::prefix('plagiat')->name('plagiat.')->group(function () {
 
 Route::get('/resume/create', [ResumeController::class, 'create'])->name('resume.create');
 Route::post('/resume', [ResumeController::class, 'store'])->name('resume.store');
+Route::get('/resume/tampilan', [ResumeTampilanController::class, 'index'])->name('resume.tampilan');
