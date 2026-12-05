@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id" data-tema="teal">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV Klasik — KARIREA</title>
+<style>
+/* Tema warna: ubah atribut data-tema pada <html> (teal | gelap | merah | cokelat) */
+:root{--aksen:#1F8A8C;--gelap:#16313A;--muda:#E8F4F4;--teks:#1F2933;--redup:#5B6770;--garis:#D5DEE0}
+[data-tema="gelap"]{--aksen:#16313A;--gelap:#16313A;--muda:#ECEFF0;--garis:#D3D9DB}
+[data-tema="merah"]{--aksen:#C94B4B;--gelap:#5A1F1F;--muda:#FBECEC;--garis:#EBD5D5}
+[data-tema="cokelat"]{--aksen:#6B4B14;--gelap:#3A2A0C;--muda:#F6EFE3;--garis:#E4D8C3}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Arial,"Liberation Sans",Helvetica,sans-serif;font-size:9.5pt;line-height:1.45;color:var(--teks);background:#e5e7eb;padding:8mm 0}
+.halaman{width:210mm;min-height:297mm;margin:0 auto;background:#fff;padding:13mm 18mm 9mm;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+@page{size:A4;margin:0}
+@media print{body{background:none;padding:0}.halaman{box-shadow:none;margin:0}}
+
+/* Kepala */
+h1{font-size:26pt;line-height:1.1;font-weight:700;color:var(--gelap);letter-spacing:-.3px}
+.posisi{margin-top:1.5mm;font-size:10.5pt;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--aksen)}
+.bar{height:3px;background:var(--aksen);margin-top:4.5mm}
+.kontak{list-style:none;display:flex;flex-wrap:wrap;gap:1mm 0;background:var(--muda);padding:2.2mm 3mm;font-size:8.5pt}
+.kontak li{padding:0 4mm}
+.kontak li:first-child{padding-left:0}
+.kontak li+li{border-left:1px solid var(--aksen)}
+
+/* Foto: ganti <svg> dengan <img src="..." alt="Foto profil"> ; hapus div.foto jika tanpa foto.
+   Bentuk lewat data-bentuk: potret | bulat | persegi */
+.atas{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm}
+.foto{flex:none;width:30mm;height:38mm;border:2px solid var(--aksen);border-radius:2mm;background:var(--muda);color:var(--aksen);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.foto svg{width:50%;height:auto}
+.foto img{width:100%;height:100%;object-fit:cover}
+.foto[data-bentuk="bulat"]{width:34mm;height:34mm;border-radius:50%}
+.foto[data-bentuk="persegi"]{width:34mm;height:34mm;border-radius:0}
+.foto[data-bentuk="potret"]{width:30mm;height:38mm;border-radius:2mm}
+
+/* Bagian */
+section{margin-top:5mm}
+h2{display:flex;align-items:center;gap:3mm;font-size:9.5pt;font-weight:700;text-transform:uppercase;letter-spacing:1.6px;color:var(--aksen);margin-bottom:3mm}
+h2::before{content:"";width:2.5mm;height:2.5mm;background:var(--aksen)}
+h2::after{content:"";flex:1;height:1px;background:var(--garis)}
+
+.entri{display:grid;grid-template-columns:36mm 1fr;column-gap:4mm;margin-bottom:3.5mm;break-inside:avoid}
+.tanggal{font-size:8.5pt;font-weight:700;color:var(--redup);padding-top:.4mm}
+.judul{font-size:10pt;font-weight:700;color:var(--gelap)}
+.org{font-size:9pt;font-style:italic;color:var(--redup);margin-bottom:1mm}
+.poin{list-style:none}
+.poin li{position:relative;padding-left:4mm;margin-top:.8mm}
+.poin li::before{content:"";position:absolute;left:0;top:1.9mm;width:1.5mm;height:1.5mm;background:var(--aksen)}
+.baris{display:grid;grid-template-columns:1.25fr 1fr;column-gap:10mm;break-inside:avoid}
+</style>
+</head>
+<body>
+<div class="halaman">
+
+  <header>
+    <div class="atas">
+      <div>
+        <h1>Nama Lengkap</h1>
+        <p class="posisi">Posisi yang Dilamar</p>
+      </div>
+      <div class="foto" data-bentuk="potret"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></div>
+    </div>
+    <div class="bar"></div>
+    <ul class="kontak">
+      <li>Kota Anda, Indonesia</li>
+      <li>0812-3456-7890</li>
+      <li>nama@email.com</li>
+      <li>linkedin.com/in/namaanda</li>
+      <li>namaanda.com</li>
+    </ul>
+  </header>
+
+  <section>
+    <h2>Ringkasan</h2>
+    <p>Lulusan Teknik Informatika yang teliti dan cepat belajar, berpengalaman membangun aplikasi web serta bekerja dalam tim proyek. Mencari posisi untuk menerapkan kemampuan analisis dan komunikasi demi hasil nyata bagi perusahaan.</p>
+  </section>
+
+  <section>
+    <h2>Pengalaman Kerja</h2>
+    <div class="entri">
+      <div class="tanggal">Jan 2025 – Jun 2025</div>
+      <div>
+        <div class="judul">Web Developer Magang</div>
+        <div class="org">PT Contoh Digital, Kota Anda</div>
+        <ul class="poin">
+          <li>Membangun fitur laporan penjualan dengan Laravel dan MySQL.</li>
+          <li>Memangkas waktu muat halaman utama sekitar 30% lewat optimasi query.</li>
+          <li>Berkoordinasi dengan tim desain dan QA dalam sprint dua mingguan.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="entri">
+      <div class="tanggal">Sep 2023 – Des 2024</div>
+      <div>
+        <div class="judul">Asisten Laboratorium</div>
+        <div class="org">Lab Pemrograman, Universitas Contoh</div>
+        <ul class="poin">
+          <li>Membimbing 40 mahasiswa pada praktikum pemrograman web.</li>
+          <li>Menyusun modul dan soal latihan setiap semester.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Pendidikan</h2>
+    <div class="entri">
+      <div class="tanggal">Agu 2021 – Jul 2025</div>
+      <div>
+        <div class="judul">S1 Teknik Informatika</div>
+        <div class="org">Universitas Contoh, Kota Anda · IPK 3,70 / 4,00</div>
+        <p>Fokus pada pengembangan web dan basis data. Skripsi: sistem informasi inventaris berbasis web.</p>
+      </div>
+    </div>
+    <div class="entri">
+      <div class="tanggal">Jul 2018 – Jun 2021</div>
+      <div>
+        <div class="judul">SMA Negeri 1 Contoh (IPA)</div>
+        <div class="org">Kota Anda</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Pencapaian</h2>
+    <div class="entri">
+      <div class="tanggal">Penghargaan</div>
+      <ul class="poin">
+        <li>Juara 2 Hackathon Kampus 2024 (aplikasi manajemen UMKM).</li>
+        <li>Menyelesaikan 5 proyek PBL dengan nilai A.</li>
+      </ul>
+    </div>
+    <div class="entri">
+      <div class="tanggal">Pelatihan</div>
+      <ul class="poin">
+        <li>Sertifikat Dasar Laravel, kelas daring (2024).</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="baris">
+    <section>
+      <h2>Keahlian</h2>
+      <ul class="poin">
+        <li>PHP dan Laravel</li>
+        <li>JavaScript dan Tailwind CSS</li>
+        <li>MySQL dan SQLite</li>
+        <li>Git dan GitHub</li>
+        <li>Komunikasi dan kerja tim</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Minat</h2>
+      <p>Membaca buku teknologi, fotografi, dan bulu tangkis.</p>
+    </section>
+  </div>
+
+</div>
+</body>
+</html>
