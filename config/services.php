@@ -36,9 +36,9 @@ return [
     ],
 
     'gemini' => [
-        'key'   => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-3.6-flash'),
-        'fallback_model' => env('GEMINI_FALLBACK_MODEL'),
+        'key'       => env('GEMINI_API_KEY'),
+        'model'     => env('GEMINI_MODEL', 'gemini-3-flash-preview'),
+        'fallbacks' => array_filter(array_map('trim', explode(',', env('GEMINI_FALLBACK_MODELS', '')))),
     ],
 
 ];

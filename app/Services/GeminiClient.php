@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -12,8 +11,7 @@ class GeminiClient
 {
     /**
      * Kirim permintaan ke Gemini.
-    * Mencoba ulang sekali saat server sibuk (429/500/503),
-     * lalu pindah ke model cadangan bila diisi di .env.
+     * Bila satu model gagal, lanjut ke model cadangan di .env.
      */
     public function generate(array $parts, ?string $system = null, bool $json = false): string
     {
@@ -34,49 +32,51 @@ class GeminiClient
             $payload['generationConfig']['responseMimeType'] = 'application/json';
         }
 
-        // Model utama dulu, lalu cadangan (kalau diisi)
-        $models = array_values(array_filter([
+        $models = array_values(array_unique(array_filter([
             config('services.gemini.model'),
-            config('services.gemini.fallback_model'),
-        ]));
+            ...config('services.gemini.fallbacks', []),
+        ])));
 
-        $last = null;
+        // Beri waktu cukup untuk mencoba semua model
+        set_time_limit(180);
+
+        $error = 'tidak ada model yang dikonfigurasi';
 
         foreach ($models as $model) {
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
 
-            $res = Http::withHeaders(['x-goog-api-key' => config('services.gemini.key')])
-                ->timeout(20)
-                ->retry(
-                    2,
-                    1000,
-                    when: fn ($e) => $e instanceof ConnectionException
-                        || ($e instanceof RequestException
-                            && in_array($e->response->status(), [429, 500, 503])),
-                    throw: false
-                )
-                ->post($url, $payload);
-
-            if ($res->successful()) {
-                return $this->extractText($res->json('candidates.0.content.parts', []));
+            try {
+                $res = Http::withHeaders(['x-goog-api-key' => config('services.gemini.key')])
+                    ->timeout(30)
+                    ->post($url, $payload);
+            } catch (ConnectionException $e) {
+                $error = "{$model}: timeout/koneksi gagal";
+                Log::warning('Gemini koneksi gagal', ['model' => $model, 'error' => $e->getMessage()]);
+                continue;
             }
 
+            if ($res->successful()) {
+                $text = $this->extractText($res->json('candidates.0.content.parts', []));
+
+                if ($text !== '') {
+                    return $text;
+                }
+            }
+
+            $error = "{$model}: HTTP {$res->status()}";
             Log::warning('Gemini error', [
                 'model'  => $model,
                 'status' => $res->status(),
                 'body'   => $res->body(),
             ]);
-            $last = $res;
 
-            // Error selain ini (misalnya 400/403) tidak akan membaik dengan ganti model
-            if (! in_array($res->status(), [404, 429, 500, 503])) {
+            // 400/401/403: masalah request atau key, ganti model tidak membantu
+            if (in_array($res->status(), [400, 401, 403])) {
                 break;
             }
         }
 
-        throw new RuntimeException(
-            'Layanan AI error (' . ($last?->status() ?? 'tanpa respons') . '): ' . ($last?->body() ?? '')
-        );
+        throw new RuntimeException("Layanan AI error ({$error}). Cek log untuk detail.");
     }
 
     /**
