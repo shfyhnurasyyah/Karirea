@@ -7,6 +7,7 @@ use App\Http\Controllers\PlagiatController;
 use App\Http\Controllers\ResumeController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PaymentController;
 
 Route::get('/', function () {
     return view('landing');
@@ -47,3 +48,7 @@ Route::prefix('plagiat')->name('plagiat.')->group(function () {
 
 Route::get('/resume/create', [ResumeController::class, 'create'])->name('resume.create');
 Route::post('/resume', [ResumeController::class, 'store'])->name('resume.store');
+
+Route::get('/checkout', [PaymentController::class, 'checkout'])->name('checkout');
+Route::post('/payment/token', [PaymentController::class, 'createToken'])->name('payment.token');
+Route::post('/midtrans/callback', [PaymentController::class, 'callback'])->name('midtrans.callback');
