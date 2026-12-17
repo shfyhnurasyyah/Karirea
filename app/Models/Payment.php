@@ -6,5 +6,5 @@ use Illuminate\Database\Eloquent\Model;
 
 class Payment extends Model
 {
-    protected $fillable = ['order_id', 'gross_amount', 'status', 'snap_token'];
+    protected $fillable = ['cv_id', 'order_id', 'gross_amount', 'status', 'snap_token'];
 }

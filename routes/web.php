@@ -3,11 +3,10 @@
 use App\Http\Controllers\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\CvController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PlagiatController;
 use App\Http\Controllers\ResumeController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PaymentController;
 
 Route::get('/', function () {
     return view('landing');
@@ -51,4 +50,7 @@ Route::post('/resume', [ResumeController::class, 'store'])->name('resume.store')
 
 Route::get('/checkout', [PaymentController::class, 'checkout'])->name('checkout');
 Route::post('/payment/token', [PaymentController::class, 'createToken'])->name('payment.token');
+
+Route::post('/cv/checkout/{cv}/qris', [PaymentController::class, 'qris'])->name('cv.qris');
+Route::get('/payment/status/{orderId}', [PaymentController::class, 'status'])->name('payment.status');
 Route::post('/midtrans/callback', [PaymentController::class, 'callback'])->name('midtrans.callback');
