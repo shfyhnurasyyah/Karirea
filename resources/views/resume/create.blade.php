@@ -109,7 +109,7 @@
       <span class="logo">✦</span> KARIREA
     </a>
     <nav class="menu">
-      <a href="{{ route('landing') }}#cara-kerja">Cara kerja</a>
+      <a href="{{ route('landing') }}#cara">Cara kerja</a>
       <a href="{{ route('landing') }}#template">Template</a>
       <a href="{{ route('landing') }}#faq">FAQ</a>
       <a href="{{ route('admin.login') }}">Masuk Admin</a>
@@ -121,9 +121,9 @@
 <main class="wrap">
   <form class="card" action="{{ route('resume.store') }}" method="POST" enctype="multipart/form-data">
     @csrf
-    <span class="badge">Langkah 1 dari 8</span>
+    <span class="badge">Data awal CV</span>
     <h1>Data pribadi</h1>
-    <p class="desc">Cara perusahaan menghubungi Anda. Kami memakai posisi yang Anda inginkan untuk menyesuaikan bagian CV lainnya.</p>
+    <p class="desc">Isi informasi kontak dasar Anda. Setelah disimpan, Anda akan langsung diarahkan ke generator optimasi CV berbasis AI.</p>
 
     @if (session('sukses')) <div class="ok">{{ session('sukses') }}</div> @endif
 
@@ -155,8 +155,9 @@
     <input class="input" type="email" name="email" value="{{ old('email') }}">
     @error('email') <span class="error">{{ $message }}</span> @enderror
 
-    <div class="actions">
-      <button class="btn" type="submit">Berikutnya: Pengalaman kerja →</button>
+    <div class="actions" style="justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+      <a href="{{ route('cv.create') }}" style="font-size: 14px; font-weight: 600; color: var(--primary);">Sudah punya CV? Langsung ke Optimasi CV</a>
+      <button class="btn" type="submit">Simpan &amp; Lanjut ke Optimasi CV →</button>
     </div>
   </form>
 

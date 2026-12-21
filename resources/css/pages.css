@@ -33,7 +33,7 @@
     --background: #FFFFFF;
     --foreground: #16313A;
     --primary: #1F8A8C;
-    --primary-foreground: #121212;
+    --primary-foreground: #FFFFFF;
     --secondary: #E8F4F4;
     --secondary-foreground: #16313A;
     --muted: #F5F8F8;
@@ -126,7 +126,7 @@
     background: conic-gradient(var(--score-color) var(--score-stop), #e2e8f0 0);
 }
 
-.plagiarism-score[data-status="orisional"] {
+.plagiarism-score[data-status="orisinal"] {
     --score-color: #059669;
 }
 

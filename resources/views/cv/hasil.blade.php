@@ -1,8 +1,8 @@
 @php
-  $feedback = $cv->feedback_ai ?? [];
-  $result = $feedback['cv'] ?? [];
-  $contact = $result['contact'] ?? [];
-  $skills = $result['skills'] ?? [];
+  $feedback = is_array($cv->feedback_ai ?? null) ? $cv->feedback_ai : [];
+  $result = is_array($feedback['cv'] ?? null) ? $feedback['cv'] : [];
+  $contact = is_array($result['contact'] ?? null) ? $result['contact'] : [];
+  $skills = is_array($result['skills'] ?? null) ? $result['skills'] : [];
   $hardSkills = is_array($skills['hard'] ?? null) ? $skills['hard'] : [];
   $softSkills = is_array($skills['soft'] ?? null) ? $skills['soft'] : [];
   $toolSkills = is_array($skills['tools'] ?? null) ? $skills['tools'] : [];
@@ -13,8 +13,13 @@
   $matchedKeywords = is_array($feedback['keywords_matched'] ?? null) ? $feedback['keywords_matched'] : [];
   $missingKeywords = is_array($feedback['keywords_missing'] ?? null) ? $feedback['keywords_missing'] : [];
   $suggestions = is_array($feedback['suggestions'] ?? null) ? $feedback['suggestions'] : [];
-  $settings = $cv->pengaturan_tampilan ?? [];
+  $settings = is_array($cv->pengaturan_tampilan ?? null) ? $cv->pengaturan_tampilan : [];
   $accent = $settings['tema_warna'] ?? '#1D4ED8';
+  $showPhoto = ! empty($settings['sertakan_foto'])
+      && is_string($cv->foto_path)
+      && $cv->foto_path !== ''
+      && \Illuminate\Support\Facades\Storage::disk('local')->exists($cv->foto_path);
+  $photoShape = ($settings['bentuk_foto'] ?? 'Lingkaran') === 'Kotak' ? 'rounded-xl' : 'rounded-full';
   $score = is_numeric($cv->skor_ats) ? min(100, max(0, (int) $cv->skor_ats)) : null;
   $structureSections = count(array_filter([
       $result['summary'] ?? null,
@@ -87,7 +92,13 @@
         </div>
       @endif
 
-      @if ($cv->status === 'selesai')
+      @if (session('payment_success') || session('status'))
+        <div class="no-print mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="status">
+          <p class="font-semibold">{{ session('payment_success') ?? session('status') }}</p>
+        </div>
+      @endif
+
+      @if (in_array($cv->status, ['selesai', 'dibayar'], true))
         <section class="no-print mb-7 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
           <div>
             <p class="text-xs font-bold tracking-wider text-primary">HASIL OPTIMASI</p>
@@ -96,13 +107,26 @@
               Kami menemukan {{ $improvementCount }} perbaikan yang paling berdampak untuk target posisi {{ $cv->target_posisi ?: 'posisi pilihanmu' }}.
             </p>
           </div>
-          <a href="{{ route('cv.checkout', $cv) }}" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            Lanjut untuk unduh
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14" />
-              <path d="m12 5 7 7-7 7" />
-            </svg>
-          </a>
+          <div class="flex flex-wrap items-center gap-3">
+            @if ($cv->status === 'dibayar')
+              <a href="{{ route('cv.download', $cv) }}" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Unduh PDF
+              </a>
+            @else
+              <a href="{{ route('cv.checkout', $cv) }}" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                Unduh PDF (Checkout)
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </a>
+            @endif
+          </div>
         </section>
 
         <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(18rem,0.95fr)] lg:gap-6">
@@ -128,12 +152,20 @@
                     <h2 class="cv-name font-heading text-2xl font-bold">{{ $result['name'] ?? 'Nama belum tersedia' }}</h2>
                     <p class="mt-1 font-medium text-primary">{{ $result['headline'] ?? ($cv->target_posisi ?: 'Posisi belum tersedia') }}</p>
                   </div>
-                  <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary text-primary" aria-hidden="true">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="8" r="4" />
-                      <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
-                    </svg>
-                  </span>
+                  @if ($showPhoto)
+                    <img
+                      src="{{ route('cv.photo', $cv) }}"
+                      alt="Foto profil {{ $result['name'] ?? 'kandidat' }}"
+                      class="h-16 w-16 shrink-0 border border-[var(--border)] object-cover {{ $photoShape }}"
+                    />
+                  @else
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary text-primary" aria-hidden="true">
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+                      </svg>
+                    </span>
+                  @endif
                 </div>
                 @if (is_array($contact))
                   <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
@@ -161,6 +193,7 @@
                   <h3 class="text-xs font-bold uppercase tracking-wide text-primary">Pengalaman</h3>
                   <div class="mt-3 space-y-4">
                     @foreach ($result['experience'] as $experience)
+                      @continue(! is_array($experience))
                       <div>
                         <div class="flex flex-wrap justify-between gap-x-4 gap-y-1">
                           <p class="text-sm font-semibold text-[var(--ink)]">{{ $experience['role'] ?? '' }}{{ ! empty($experience['company']) ? ' · ' . $experience['company'] : '' }}</p>
@@ -184,6 +217,7 @@
                   <h3 class="text-xs font-bold uppercase tracking-wide text-primary">Pendidikan</h3>
                   <div class="mt-3 space-y-3">
                     @foreach ($result['education'] as $education)
+                      @continue(! is_array($education))
                       <div>
                         <div class="flex flex-wrap justify-between gap-x-4 gap-y-1">
                           <p class="text-sm font-semibold text-[var(--ink)]">{{ $education['school'] ?? '' }}</p>
@@ -305,10 +339,18 @@
             </svg>
           </span>
           <h1 class="mt-4 font-heading text-xl font-bold text-[var(--ink)]">File CV kamu tersimpan</h1>
-          <p class="mt-2 text-sm leading-6 text-[var(--muted)]">Analisis belum selesai. Periksa koneksi Gemini atau API key, lalu kirim ulang CV dari formulir.</p>
-          <a href="{{ route('cv.create') }}" class="no-print mt-5 inline-flex min-h-10 items-center rounded-lg border border-[var(--border)] px-4 text-sm font-semibold text-primary transition hover:bg-secondary">
-            Ubah data
-          </a>
+          <p class="mt-2 text-sm leading-6 text-[var(--muted)]">Analisis belum selesai. Periksa koneksi Gemini atau API key, lalu coba analisis ulang atau ubah data dari formulir.</p>
+          <div class="no-print mt-5 flex flex-wrap items-center justify-center gap-3">
+            <form action="{{ route('cv.retry', $cv) }}" method="POST">
+              @csrf
+              <button type="submit" class="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:brightness-95">
+                Coba analisis ulang
+              </button>
+            </form>
+            <a href="{{ route('cv.create') }}" class="inline-flex min-h-10 items-center rounded-lg border border-[var(--border)] px-4 text-sm font-semibold text-primary transition hover:bg-secondary">
+              Ubah data
+            </a>
+          </div>
         </section>
       @endif
     </main>

@@ -36,8 +36,14 @@
           </div>
         </div>
 
-        <form action="{{ route('cv.store') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <form id="cvForm" action="{{ route('cv.store') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
           @csrf
+
+          @if (session('sukses'))
+            <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 lg:col-span-3">
+              <p class="font-semibold">{{ session('sukses') }}</p>
+            </div>
+          @endif
 
           @if ($errors->any())
             <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 lg:col-span-3">
@@ -63,7 +69,7 @@
 
             <div class="mt-8">
               <label class="text-sm font-semibold">CV kamu</label>
-              <div class="mt-2 rounded-xl border-2 border-dashed border-input bg-muted p-8 text-center">
+              <div id="cvDropzone" class="mt-2 rounded-xl border-2 border-dashed border-input bg-muted p-8 text-center transition-colors">
                 <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-primary">
                   <iconify-icon icon="lucide:upload" class="text-xl"></iconify-icon>
                 </span>
@@ -71,23 +77,24 @@
                 <p class="mt-1 text-sm text-muted-foreground">PDF, TXT, atau Gambar — maksimal 10 MB</p>
                 <label class="mt-4 inline-block cursor-pointer min-h-11 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold">
                   Pilih file
-                  <input type="file" name="file_cv" accept=".pdf,.txt,.jpg,.jpeg,.png,.webp" class="hidden" />
+                  <input id="fileCvInput" type="file" name="file_cv" accept=".pdf,.txt,.jpg,.jpeg,.png,.webp" class="hidden" />
                 </label>
+                <p id="cvFileName" class="mt-3 hidden text-xs font-semibold text-primary"></p>
               </div>
               <div class="my-5 flex items-center gap-3 text-sm text-muted-foreground">
                 <div class="h-px flex-1 bg-border"></div>atau tempel teks CV<div class="h-px flex-1 bg-border"></div>
               </div>
-              <textarea name="teks_cv_asli" maxlength="4000"
+              <textarea id="teksCvInput" name="teks_cv_asli" maxlength="4000"
                 class="min-h-36 w-full rounded-xl border border-input bg-background p-4 text-sm outline-none"
                 placeholder="Tempel ringkasan pengalaman, pendidikan, keahlian, dan pencapaianmu di sini..."
-                oninput="document.getElementById('cvCharCount').innerText = this.value.length">{{ old('teks_cv_asli') }}</textarea>
-              <p class="mt-1 text-right text-xs text-muted-foreground"><span id="cvCharCount">0</span> / 4000 karakter</p>
+                oninput="document.getElementById('cvCharCount').innerText = this.value.length">{{ old('teks_cv_asli', session('prefill_cv.teks_cv_asli')) }}</textarea>
+              <p class="mt-1 text-right text-xs text-muted-foreground"><span id="cvCharCount">{{ mb_strlen((string) old('teks_cv_asli', session('prefill_cv.teks_cv_asli', ''))) }}</span> / 4000 karakter</p>
             </div>
 
             <div class="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
                 <label class="text-sm font-semibold">Target posisi <span class="text-red-500">*</span></label>
-                <input type="text" name="target_posisi" value="{{ old('target_posisi') }}" required
+                <input type="text" name="target_posisi" value="{{ old('target_posisi', session('prefill_cv.target_posisi')) }}" required
                   class="mt-2 min-h-11 w-full rounded-lg border border-input bg-background px-3" placeholder="Contoh: Staff Administrasi">
               </div>
               <div>
@@ -112,8 +119,9 @@
                     <p class="mt-1 text-xs text-secondary-foreground">Tambahkan kata kunci dari job description</p>
                   </div>
                   <label class="relative inline-flex cursor-pointer items-center">
-                    <input type="checkbox" name="pakai_lowongan_spesifik" value="1" class="peer sr-only"
-                      onchange="document.getElementById('lowonganBox').classList.toggle('hidden')">
+                    <input id="pakaiLowonganToggle" type="checkbox" name="pakai_lowongan_spesifik" value="1" class="peer sr-only"
+                      @checked(old('pakai_lowongan_spesifik'))
+                      onchange="document.getElementById('lowonganBox').classList.toggle('hidden', !this.checked)">
                     <div class="h-6 w-11 rounded-full bg-border peer-checked:bg-primary transition-colors"></div>
                     <div class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-card transition-transform peer-checked:translate-x-5"></div>
                   </label>
@@ -121,19 +129,20 @@
               </div>
             </div>
 
-            <div id="lowonganBox" class="hidden mt-5">
-              <div class="flex items-center justify-between">
+            <div id="lowonganBox" class="{{ old('pakai_lowongan_spesifik') || old('deskripsi_lowongan') ? '' : 'hidden' }} mt-5">
+              <div class="flex items-center justify-between gap-2">
                 <label class="text-sm font-semibold">Deskripsi lowongan <span class="font-normal text-muted-foreground">(opsional)</span></label>
                 <label class="cursor-pointer text-xs font-semibold text-primary">
                   Upload Flyer (PDF/IMG)
-                  <input type="file" name="file_lowongan" accept=".pdf,image/*" class="hidden" />
+                  <input id="fileLowonganInput" type="file" name="file_lowongan" accept=".pdf,image/*" class="hidden" />
                 </label>
               </div>
-              <textarea name="deskripsi_lowongan" maxlength="3000"
+              <p id="lowonganFileName" class="mt-1.5 hidden text-xs font-semibold text-primary"></p>
+              <textarea id="deskripsiLowonganInput" name="deskripsi_lowongan" maxlength="3000"
                 class="mt-2 min-h-28 w-full rounded-xl border border-input bg-background p-4 text-sm"
                 placeholder="Tempel deskripsi pekerjaan untuk mencocokkan kata kunci..."
-                oninput="document.getElementById('jobCharCount').innerText = this.value.length"></textarea>
-              <p class="mt-1 text-right text-xs text-muted-foreground"><span id="jobCharCount">0</span> / 3000 karakter</p>
+                oninput="document.getElementById('jobCharCount').innerText = this.value.length">{{ old('deskripsi_lowongan') }}</textarea>
+              <p class="mt-1 text-right text-xs text-muted-foreground"><span id="jobCharCount">{{ mb_strlen((string) old('deskripsi_lowongan', '')) }}</span> / 3000 karakter</p>
             </div>
           </section>
 
@@ -144,33 +153,33 @@
 
               <div class="mt-5 grid grid-cols-3 gap-3">
                 <label class="cursor-pointer">
-                  <input type="radio" name="template" value="Klasik" class="peer sr-only" checked>
-                  <div class="rounded-lg border-2 border-border peer-checked:border-primary bg-secondary p-2">
+                  <input type="radio" name="template" value="Klasik" class="peer sr-only" @checked(old('template', 'Klasik') === 'Klasik')>
+                  <div class="rounded-lg border-2 border-border p-2 transition peer-checked:border-primary peer-checked:bg-secondary">
                     <div class="h-16 rounded bg-card p-2">
                       <div class="h-1 w-1/2 rounded bg-primary"></div>
                       <div class="mt-2 h-1 w-full rounded bg-border"></div>
                     </div>
-                    <span class="mt-2 block text-xs font-semibold text-center">Teal</span>
+                    <span class="mt-2 block text-xs font-semibold text-center">Klasik</span>
                   </div>
                 </label>
                 <label class="cursor-pointer">
-                  <input type="radio" name="template" value="Modern" class="peer sr-only">
-                  <div class="rounded-lg border border-border peer-checked:border-primary p-2">
+                  <input type="radio" name="template" value="Modern" class="peer sr-only" @checked(old('template') === 'Modern')>
+                  <div class="rounded-lg border-2 border-border p-2 transition peer-checked:border-primary peer-checked:bg-secondary">
                     <div class="h-16 rounded bg-muted p-2">
                       <div class="h-1 w-1/2 rounded bg-primary"></div>
                       <div class="mt-2 h-1 w-full rounded bg-border"></div>
                     </div>
-                    <span class="mt-2 block text-xs text-center">Minimal</span>
+                    <span class="mt-2 block text-xs font-semibold text-center">Modern</span>
                   </div>
                 </label>
                 <label class="cursor-pointer">
-                  <input type="radio" name="template" value="Elegan" class="peer sr-only">
-                  <div class="rounded-lg border border-border peer-checked:border-primary p-2">
+                  <input type="radio" name="template" value="Elegan" class="peer sr-only" @checked(old('template') === 'Elegan')>
+                  <div class="rounded-lg border-2 border-border p-2 transition peer-checked:border-primary peer-checked:bg-secondary">
                     <div class="h-16 rounded bg-accent p-2">
                       <div class="h-1 w-1/2 rounded bg-primary"></div>
                       <div class="mt-2 h-1 w-full rounded bg-card"></div>
                     </div>
-                    <span class="mt-2 block text-xs text-center">Kreatif</span>
+                    <span class="mt-2 block text-xs font-semibold text-center">Elegan</span>
                   </div>
                 </label>
               </div>
@@ -178,23 +187,24 @@
               <div class="mt-4">
                 <p class="text-sm font-semibold">Tema warna</p>
                 <div class="mt-2 flex gap-2">
-                  <input type="radio" name="tema_warna" value="#1D4ED8" checked class="cv-color-biru appearance-none h-7 w-7 rounded-full border-2 border-border cursor-pointer checked:ring-2 checked:ring-offset-2 checked:ring-primary">
-                  <input type="radio" name="tema_warna" value="#15803D" class="cv-color-hijau appearance-none h-7 w-7 rounded-full border-2 border-border cursor-pointer checked:ring-2 checked:ring-offset-2 checked:ring-primary">
-                  <input type="radio" name="tema_warna" value="#B91C1C" class="cv-color-merah appearance-none h-7 w-7 rounded-full border-2 border-border cursor-pointer checked:ring-2 checked:ring-offset-2 checked:ring-primary">
-                  <input type="radio" name="tema_warna" value="#111827" class="cv-color-hitam appearance-none h-7 w-7 rounded-full border-2 border-border cursor-pointer checked:ring-2 checked:ring-offset-2 checked:ring-primary">
+                  <input type="radio" name="tema_warna" value="#1D4ED8" @checked(old('tema_warna', '#1D4ED8') === '#1D4ED8') class="cv-color-biru appearance-none h-7 w-7 rounded-full border-2 border-border cursor-pointer checked:ring-2 checked:ring-offset-2 checked:ring-primary">
+                  <input type="radio" name="tema_warna" value="#15803D" @checked(old('tema_warna') === '#15803D') class="cv-color-hijau appearance-none h-7 w-7 rounded-full border-2 border-border cursor-pointer checked:ring-2 checked:ring-offset-2 checked:ring-primary">
+                  <input type="radio" name="tema_warna" value="#B91C1C" @checked(old('tema_warna') === '#B91C1C') class="cv-color-merah appearance-none h-7 w-7 rounded-full border-2 border-border cursor-pointer checked:ring-2 checked:ring-offset-2 checked:ring-primary">
+                  <input type="radio" name="tema_warna" value="#111827" @checked(old('tema_warna') === '#111827') class="cv-color-hitam appearance-none h-7 w-7 rounded-full border-2 border-border cursor-pointer checked:ring-2 checked:ring-offset-2 checked:ring-primary">
                 </div>
               </div>
 
               <div class="mt-5 flex items-center justify-between rounded-lg bg-muted p-3">
                 <span class="text-sm font-semibold">Sertakan foto</span>
                 <label class="relative inline-flex cursor-pointer items-center">
-                  <input type="checkbox" name="sertakan_foto" value="1" class="peer sr-only"
-                    onchange="document.getElementById('fotoBox').classList.toggle('hidden')">
+                  <input id="sertakanFotoToggle" type="checkbox" name="sertakan_foto" value="1" class="peer sr-only"
+                    @checked(old('sertakan_foto'))
+                    onchange="document.getElementById('fotoBox').classList.toggle('hidden', !this.checked)">
                   <div class="h-6 w-11 rounded-full bg-border peer-checked:bg-primary transition-colors"></div>
                   <div class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-card transition-transform peer-checked:translate-x-5"></div>
                 </label>
               </div>
-              <div id="fotoBox" class="hidden mt-3 space-y-3">
+              <div id="fotoBox" class="{{ old('sertakan_foto') ? '' : 'hidden' }} mt-3 space-y-3">
                 <div class="rounded-xl border border-border bg-background p-4">
                   <div class="flex items-center gap-4">
                     <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-primary">
@@ -218,8 +228,8 @@
                   <input id="fotoProfilInput" type="file" name="foto_profil" accept="image/*" class="sr-only" aria-label="Pilih foto profil" />
                 </div>
                 <div class="flex gap-4 text-xs">
-                  <label class="flex items-center gap-1"><input type="radio" name="bentuk_foto" value="Lingkaran" checked>Lingkaran</label>
-                  <label class="flex items-center gap-1"><input type="radio" name="bentuk_foto" value="Kotak">Kotak (Rounded)</label>
+                  <label class="flex items-center gap-1"><input type="radio" name="bentuk_foto" value="Lingkaran" @checked(old('bentuk_foto', 'Lingkaran') === 'Lingkaran')>Lingkaran</label>
+                  <label class="flex items-center gap-1"><input type="radio" name="bentuk_foto" value="Kotak" @checked(old('bentuk_foto') === 'Kotak')>Kotak (Rounded)</label>
                 </div>
               </div>
             </section>
@@ -230,8 +240,8 @@
               <p class="mt-1 text-sm leading-6 text-accent-foreground">Cantumkan pencapaian terukur, misalnya "meningkatkan retensi 18%".</p>
             </section>
 
-            <button type="submit" class="min-h-11 w-full rounded-lg bg-primary px-5 font-semibold text-primary-foreground shadow-md">
-              Optimalkan CV saya <iconify-icon icon="lucide:arrow-right" class="ml-2"></iconify-icon>
+            <button id="cvSubmitBtn" type="submit" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 font-semibold text-primary-foreground shadow-md disabled:cursor-not-allowed disabled:opacity-75">
+              Optimalkan CV saya <iconify-icon icon="lucide:arrow-right"></iconify-icon>
             </button>
           </aside>
         </form>
@@ -276,6 +286,118 @@
         const fileInput = document.querySelector('input[type="file"]');
         const uploadTarget = fileInput?.closest('.border-dashed') || fileInput?.parentElement || fileInput;
         uploadTarget?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      const cvDropzone = document.getElementById('cvDropzone');
+      const fileCvInput = document.getElementById('fileCvInput');
+      const cvFileName = document.getElementById('cvFileName');
+
+      const updateCvFileDisplay = (file) => {
+        if (!cvFileName) return;
+        if (!file) {
+          cvFileName.textContent = '';
+          cvFileName.classList.add('hidden');
+          cvDropzone?.classList.remove('border-primary', 'bg-secondary/40');
+          return;
+        }
+        const sizeKb = Math.max(1, Math.round(file.size / 1024));
+        cvFileName.textContent = `File CV terpilih: ${file.name} (${sizeKb} KB)`;
+        cvFileName.classList.remove('hidden');
+        cvDropzone?.classList.add('border-primary', 'bg-secondary/40');
+      };
+
+      fileCvInput?.addEventListener('change', () => {
+        updateCvFileDisplay(fileCvInput.files?.[0]);
+      });
+
+      if (cvDropzone && fileCvInput) {
+        ['dragenter', 'dragover'].forEach((eventName) => {
+          cvDropzone.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            cvDropzone.classList.add('border-primary', 'bg-secondary/40');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach((eventName) => {
+          cvDropzone.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!fileCvInput.files?.length) {
+              cvDropzone.classList.remove('border-primary', 'bg-secondary/40');
+            }
+          });
+        });
+
+        cvDropzone.addEventListener('drop', (event) => {
+          const files = event.dataTransfer?.files;
+          if (!files || !files.length) return;
+          const transfer = new DataTransfer();
+          transfer.items.add(files[0]);
+          fileCvInput.files = transfer.files;
+          updateCvFileDisplay(files[0]);
+        });
+      }
+
+      const fileLowonganInput = document.getElementById('fileLowonganInput');
+      const lowonganFileName = document.getElementById('lowonganFileName');
+      fileLowonganInput?.addEventListener('change', () => {
+        const file = fileLowonganInput.files?.[0];
+        if (!lowonganFileName) return;
+        if (!file) {
+          lowonganFileName.textContent = '';
+          lowonganFileName.classList.add('hidden');
+          return;
+        }
+        const sizeKb = Math.max(1, Math.round(file.size / 1024));
+        lowonganFileName.textContent = `Flyer lowongan terpilih: ${file.name} (${sizeKb} KB)`;
+        lowonganFileName.classList.remove('hidden');
+      });
+
+      const teksCvInput = document.getElementById('teksCvInput');
+      const cvCharCount = document.getElementById('cvCharCount');
+      const deskripsiLowonganInput = document.getElementById('deskripsiLowonganInput');
+      const jobCharCount = document.getElementById('jobCharCount');
+
+      const syncInitialFormState = () => {
+        if (teksCvInput && cvCharCount) {
+          cvCharCount.innerText = String(teksCvInput.value.length);
+        }
+        if (deskripsiLowonganInput && jobCharCount) {
+          jobCharCount.innerText = String(deskripsiLowonganInput.value.length);
+        }
+        const pakaiLowonganToggle = document.getElementById('pakaiLowonganToggle');
+        if (pakaiLowonganToggle) {
+          document.getElementById('lowonganBox')?.classList.toggle('hidden', !pakaiLowonganToggle.checked);
+        }
+        const sertakanFotoToggle = document.getElementById('sertakanFotoToggle');
+        if (sertakanFotoToggle) {
+          document.getElementById('fotoBox')?.classList.toggle('hidden', !sertakanFotoToggle.checked);
+        }
+      };
+      syncInitialFormState();
+
+      const cvForm = document.getElementById('cvForm');
+      const cvSubmitBtn = document.getElementById('cvSubmitBtn');
+      const defaultCvBtnHtml = cvSubmitBtn ? cvSubmitBtn.innerHTML : '';
+
+      if (cvForm && cvSubmitBtn) {
+        cvForm.addEventListener('submit', (event) => {
+          if (cvSubmitBtn.dataset.submitting === 'true') {
+            event.preventDefault();
+            return;
+          }
+
+          cvSubmitBtn.dataset.submitting = 'true';
+          cvSubmitBtn.disabled = true;
+          cvSubmitBtn.innerHTML = '<svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"></path></svg><span>Sedang memproses CV...</span>';
+        });
+
+        window.addEventListener('pageshow', () => {
+          cvSubmitBtn.dataset.submitting = 'false';
+          cvSubmitBtn.disabled = false;
+          cvSubmitBtn.innerHTML = defaultCvBtnHtml;
+        });
       }
     </script>
   </body>

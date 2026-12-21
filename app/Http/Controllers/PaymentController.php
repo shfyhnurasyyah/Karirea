@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Cv;
 use App\Models\Payment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Midtrans\Config;
 use Midtrans\CoreApi;
@@ -55,10 +56,25 @@ class PaymentController extends Controller
 
     public function qris(Cv $cv)
     {
+        if (! in_array($cv->status, ['selesai', 'dibayar'], true)) {
+            return response()->json(['message' => 'CV belum siap untuk pembayaran.'], 422);
+        }
+
+        if ($cv->status === 'dibayar') {
+            return response()->json(['status' => 'paid']);
+        }
+
+        if (blank($cv->email) || blank($cv->no_hp)) {
+            return response()->json(['message' => 'Simpan kontak sebelum membuat pembayaran.'], 422);
+        }
+
         $payments = Payment::where('cv_id', $cv->getKey());
 
         // Sudah lunas: jangan tagih lagi
-        if ((clone $payments)->where('status', 'paid')->exists()) {
+        $paidPayment = (clone $payments)->where('status', 'paid')->first();
+        if ($paidPayment) {
+            $this->syncPaymentStatus($paidPayment, 'paid');
+
             return response()->json(['status' => 'paid']);
         }
 
@@ -95,8 +111,19 @@ class PaymentController extends Controller
     public function status(string $orderId)
     {
         $payment = Payment::where('order_id', $orderId)->firstOrFail();
-        $status  = $this->petakan(Transaction::status($orderId)->transaction_status);
-        $payment->update(['status' => $status]);
+        $transaction = Transaction::status($orderId);
+
+        if (
+            (string) $transaction->order_id !== $payment->order_id
+            || number_format((float) $transaction->gross_amount, 2, '.', '') !== number_format((float) $payment->gross_amount, 2, '.', '')
+        ) {
+            abort(422, 'Data transaksi tidak cocok.');
+        }
+
+        $status = $transaction->transaction_status === 'capture' && $transaction->fraud_status === 'accept'
+            ? 'paid'
+            : $this->petakan($transaction->transaction_status);
+        $this->syncPaymentStatus($payment, $status);
 
         return response()->json(['status' => $status]);
     }
@@ -112,10 +139,41 @@ class PaymentController extends Controller
         }
 
         $payment = Payment::where('order_id', $request->order_id)->firstOrFail();
-        $payment->update(['status' => $request->transaction_status === 'capture' && $request->fraud_status === 'accept'
-            ? 'paid' : $this->petakan($request->transaction_status)]);
+        if (number_format((float) $request->gross_amount, 2, '.', '') !== number_format((float) $payment->gross_amount, 2, '.', '')) {
+            return response()->json(['message' => 'Nominal transaksi tidak cocok'], 422);
+        }
+
+        $status = $request->transaction_status === 'capture' && $request->fraud_status === 'accept'
+            ? 'paid'
+            : $this->petakan($request->transaction_status);
+        $this->syncPaymentStatus($payment, $status);
 
         return response()->json(['message' => 'OK']);
+    }
+
+    private function syncPaymentStatus(Payment $payment, string $status): void
+    {
+        DB::transaction(function () use ($payment, $status): void {
+            $payment->refresh();
+
+            if ($payment->status === 'paid' && $status !== 'paid') {
+                return;
+            }
+
+            $payment->update(['status' => $status]);
+
+            if ($status !== 'paid' || ! $payment->cv_id) {
+                return;
+            }
+
+            $cv = Cv::query()->lockForUpdate()->find($payment->cv_id);
+            if ($cv && $cv->status === 'selesai') {
+                $cv->update([
+                    'status' => 'dibayar',
+                    'paid_at' => $cv->paid_at ?? now(),
+                ]);
+            }
+        });
     }
 
     private function petakan(string $transaction): string

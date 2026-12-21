@@ -86,9 +86,21 @@ PROMPT;
         string $lang,
         ?string $jd = null,
         string $source = 'upload',
-        ?array $document = null,   // ['contents' => ..., 'mime' => ...]
-        ?string $extra = null      // jawaban tambahan dari pengguna
+        ?array $document = null,     // ['contents' => ..., 'mime' => ...]
+        ?string $extra = null,       // jawaban tambahan dari pengguna
+        ?array $jobDocument = null   // dokumen lowongan (PDF atau gambar)
     ): array {
+        $extractedJobText = null;
+        if ($jobDocument && ! empty($jobDocument['contents']) && ! empty($jobDocument['mime'])) {
+            $extractedJobText = trim($this->gemini->ocr($jobDocument['contents'], $jobDocument['mime']));
+            if ($extractedJobText !== '') {
+                $jd = trim(implode("\n\n", array_filter([
+                    $jd ? trim($jd) : null,
+                    $extractedJobText,
+                ])));
+            }
+        }
+
         if ($document) {
             $sourceNote = 'SUMBER_DATA: CV ada pada dokumen terlampir (PDF atau gambar, bisa hasil scan). Baca isinya lalu perbaiki.';
         } elseif ($source === 'form') {
@@ -125,16 +137,24 @@ PROMPT;
         $parts[] = ['text' => $user];
 
         $raw  = $this->gemini->generate($parts, $this->system(), json: true, schema: $this->schema());
-        $raw  = preg_replace('/^```(?:json)?|```$/m', '', trim($raw));
+        $raw  = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($raw));
         $data = json_decode($raw, true);
 
         if (! is_array($data) || ! is_array($data['cv'] ?? null)) {
             throw new RuntimeException('Format jawaban AI tidak valid: ' . mb_substr($raw, 0, 300));
         }
 
-        $data['cv']            = $this->clean($data['cv']);
-        $data['role_keywords'] = array_values(array_filter((array) ($data['role_keywords'] ?? []), 'is_string'));
-        $data['suggestions']   = array_values(array_filter((array) ($data['suggestions'] ?? []), 'is_string'));
+        $data['cv']                 = $this->clean($data['cv']);
+        $data['role_keywords']      = array_values(array_filter((array) ($data['role_keywords'] ?? []), 'is_string'));
+        $data['keywords_matched']   = array_values(array_filter((array) ($data['keywords_matched'] ?? []), 'is_string'));
+        $data['keywords_missing']   = array_values(array_filter((array) ($data['keywords_missing'] ?? []), 'is_string'));
+        $data['suggestions']        = array_values(array_filter((array) ($data['suggestions'] ?? []), 'is_string'));
+        $data['ats_score']          = isset($data['ats_score']) && is_numeric($data['ats_score'])
+            ? min(100, max(0, (int) round((float) $data['ats_score'])))
+            : null;
+        $data['extracted_job_text'] = ($extractedJobText !== null && $extractedJobText !== '')
+            ? $extractedJobText
+            : null;
 
         return $data;
     }

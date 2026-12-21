@@ -7,8 +7,10 @@ use App\Models\PlagiatReferensi;
 use App\Services\PlagiarismChecker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Throwable;
 
 class PlagiatController extends Controller
 {
@@ -27,22 +29,37 @@ class PlagiatController extends Controller
             'teks_lamaran.max' => 'Teks terlalu panjang. Maksimal 30.000 karakter.',
         ]);
 
-        $hasil = $checker->cek($data['teks_lamaran'], PlagiatReferensi::all());
+        try {
+            $hasil = $checker->cek($data['teks_lamaran'], PlagiatReferensi::all());
 
-        $cek = PlagiatCek::create([
-            'kode_cek' => Str::upper(Str::random(10)),
-            'teks_lamaran' => $data['teks_lamaran'],
-            'jumlah_kata' => $hasil['jumlah_kata'],
-            'skor_kemiripan' => $hasil['skor_kemiripan'],
-            'skor_orisinal' => $hasil['skor_orisinal'],
-            'status_hasil' => $hasil['status'],
-            'hasil_detail' => [
-                'segmen' => $hasil['segmen'],
-                'sumber' => $hasil['sumber'],
-                'jumlah_kalimat' => $hasil['jumlah_kalimat'],
-                'kalimat_mirip' => $hasil['kalimat_mirip'],
-            ],
-        ]);
+            do {
+                $kodeCek = Str::upper(Str::random(10));
+            } while (PlagiatCek::where('kode_cek', $kodeCek)->exists());
+
+            $cek = PlagiatCek::create([
+                'kode_cek' => $kodeCek,
+                'teks_lamaran' => $data['teks_lamaran'],
+                'jumlah_kata' => $hasil['jumlah_kata'],
+                'skor_kemiripan' => $hasil['skor_kemiripan'],
+                'skor_orisinal' => $hasil['skor_orisinal'],
+                'status_hasil' => $hasil['status'],
+                'hasil_detail' => [
+                    'segmen' => $hasil['segmen'],
+                    'sumber' => $hasil['sumber'],
+                    'jumlah_kalimat' => $hasil['jumlah_kalimat'],
+                    'kalimat_mirip' => $hasil['kalimat_mirip'],
+                ],
+            ]);
+        } catch (Throwable $exception) {
+            Log::error('Failed to process plagiarism check', [
+                'exception' => $exception::class,
+                'message' => $exception->getMessage(),
+            ]);
+
+            return back()
+                ->withInput()
+                ->withErrors(['teks_lamaran' => 'Terjadi gangguan saat memproses pemeriksaan plagiat. Silakan coba lagi.']);
+        }
 
         return redirect()->route('plagiat.show', $cek);
     }
