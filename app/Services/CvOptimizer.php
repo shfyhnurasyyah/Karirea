@@ -73,8 +73,20 @@ PROMPT;
         string $lang,
         ?string $jd = null,
         string $source = 'upload',
-        ?array $document = null
+        ?array $document = null,
+        ?array $jobDocument = null
     ): array {
+        $extractedJobText = null;
+        if ($jobDocument && ! empty($jobDocument['contents']) && ! empty($jobDocument['mime'])) {
+            $extractedJobText = trim($this->gemini->ocr($jobDocument['contents'], $jobDocument['mime']));
+            if ($extractedJobText !== '') {
+                $jd = trim(implode("\n\n", array_filter([
+                    $jd ? trim($jd) : null,
+                    $extractedJobText,
+                ])));
+            }
+        }
+
         $sourceNote = $source === 'form'
             ? "SUMBER_DATA: form terstruktur (JSON). Susun menjadi CV lengkap. Ubah isian tugas menjadi poin pengalaman dengan kata kerja aksi. Pakai angka hanya dari isian pencapaian. Kolom kosong jangan diisi, beri saran."
             : "SUMBER_DATA: teks CV mentah hasil unggahan. Ekstrak isinya lalu perbaiki. Teks bisa berantakan karena hasil ekstraksi file.";
@@ -102,14 +114,154 @@ PROMPT;
         $parts[] = ['text' => $user];
 
         $raw = $this->gemini->generate($parts, $this->system(), json: true);
-        $raw = preg_replace('/^```(?:json)?|```$/m', '', trim($raw));
+        $raw = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($raw));
         $data = json_decode($raw, true);
 
-        if (! is_array($data) || ! isset($data['cv'])) {
+        if (! is_array($data) || ! isset($data['cv']) || ! is_array($data['cv'])) {
             throw new RuntimeException('Format jawaban AI tidak valid: ' . mb_substr($raw, 0, 300));
         }
 
+        $data['cv'] = $this->normalizeCv($data['cv']);
+        $data['keywords_matched'] = $this->normalizeStringList($data['keywords_matched'] ?? []);
+        $data['keywords_missing'] = $this->normalizeStringList($data['keywords_missing'] ?? []);
+        $data['suggestions'] = $this->normalizeStringList($data['suggestions'] ?? []);
+        $data['ats_score'] = isset($data['ats_score']) && is_numeric($data['ats_score'])
+            ? min(100, max(0, (int) round((float) $data['ats_score'])))
+            : null;
+        $data['extracted_job_text'] = ($extractedJobText !== null && $extractedJobText !== '')
+            ? $extractedJobText
+            : null;
+
         return $data;
+    }
+
+    /**
+     * Pastikan struktur cv dan sub-field array selalu konsisten agar aman saat dirender.
+     */
+    private function normalizeCv(array $cv): array
+    {
+        $contact = is_array($cv['contact'] ?? null) ? $cv['contact'] : [];
+
+        return [
+            'name' => $this->normalizeString($cv['name'] ?? ''),
+            'headline' => $this->normalizeString($cv['headline'] ?? ''),
+            'contact' => [
+                'email' => $this->normalizeString($contact['email'] ?? ''),
+                'phone' => $this->normalizeString($contact['phone'] ?? ''),
+                'location' => $this->normalizeString($contact['location'] ?? ''),
+                'links' => $this->normalizeStringList($contact['links'] ?? []),
+            ],
+            'summary' => $this->normalizeString($cv['summary'] ?? ''),
+            'experience' => $this->normalizeExperience($cv['experience'] ?? []),
+            'education' => $this->normalizeEducation($cv['education'] ?? []),
+            'skills' => $this->normalizeSkills($cv['skills'] ?? []),
+            'certifications' => is_array($cv['certifications'] ?? null) ? array_values($cv['certifications']) : [],
+            'projects' => is_array($cv['projects'] ?? null) ? array_values($cv['projects']) : [],
+        ];
+    }
+
+    private function normalizeExperience(mixed $items): array
+    {
+        if (! is_array($items)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($items as $item) {
+            if (is_string($item) && trim($item) !== '') {
+                $normalized[] = [
+                    'role' => trim($item),
+                    'company' => '',
+                    'period' => '',
+                    'bullets' => [],
+                ];
+                continue;
+            }
+
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $normalized[] = [
+                'role' => $this->normalizeString($item['role'] ?? ''),
+                'company' => $this->normalizeString($item['company'] ?? ''),
+                'period' => $this->normalizeString($item['period'] ?? ''),
+                'bullets' => $this->normalizeStringList($item['bullets'] ?? []),
+            ];
+        }
+
+        return $normalized;
+    }
+
+    private function normalizeEducation(mixed $items): array
+    {
+        if (! is_array($items)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($items as $item) {
+            if (is_string($item) && trim($item) !== '') {
+                $normalized[] = [
+                    'school' => trim($item),
+                    'degree' => '',
+                    'period' => '',
+                    'notes' => '',
+                ];
+                continue;
+            }
+
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $normalized[] = [
+                'school' => $this->normalizeString($item['school'] ?? ''),
+                'degree' => $this->normalizeString($item['degree'] ?? ''),
+                'period' => $this->normalizeString($item['period'] ?? ''),
+                'notes' => $this->normalizeString($item['notes'] ?? ''),
+            ];
+        }
+
+        return $normalized;
+    }
+
+    private function normalizeSkills(mixed $skills): array
+    {
+        if (! is_array($skills)) {
+            return ['hard' => [], 'soft' => [], 'tools' => []];
+        }
+
+        if (array_is_list($skills)) {
+            return [
+                'hard' => $this->normalizeStringList($skills),
+                'soft' => [],
+                'tools' => [],
+            ];
+        }
+
+        return [
+            'hard' => $this->normalizeStringList($skills['hard'] ?? []),
+            'soft' => $this->normalizeStringList($skills['soft'] ?? []),
+            'tools' => $this->normalizeStringList($skills['tools'] ?? []),
+        ];
+    }
+
+    private function normalizeString(mixed $value): string
+    {
+        return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    private function normalizeStringList(mixed $items): array
+    {
+        if (! is_array($items)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map(fn ($item) => $this->normalizeString($item), $items),
+            fn (string $item) => $item !== ''
+        ));
     }
 
     public function plainText(array $cv): string

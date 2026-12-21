@@ -10,13 +10,17 @@ class AdminSeeder extends Seeder
 {
     public function run(): void
     {
-        User::firstOrCreate(
+        $admin = User::firstOrCreate(
             ['email' => 'admin@karirea.id'],
             [
                 'name' => 'Administrator KARIREA',
                 'password' => Hash::make('password'),
             ]
         );
+
+        if (! $admin->is_admin) {
+            $admin->forceFill(['is_admin' => true])->save();
+        }
     }
 }
 

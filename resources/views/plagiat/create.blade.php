@@ -11,7 +11,7 @@
         </p>
     </div>
 
-    <form action="{{ route('plagiat.store') }}" method="POST" class="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+    <form id="plagiatForm" action="{{ route('plagiat.store') }}" method="POST" class="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         @csrf
 
         <label for="teks_lamaran" class="block text-sm font-semibold text-dark">Teks surat lamaran</label>
@@ -36,7 +36,7 @@
         </div>
 
         <div class="mt-6 flex flex-wrap items-center gap-4">
-            <button type="submit" class="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <button id="plagiatSubmitBtn" type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-75">
                 Cek kemiripan
             </button>
             <p class="text-sm text-slate-500">Tanpa login. Teks disimpan agar hasil bisa dibuka lagi lewat tautan.</p>
@@ -69,5 +69,28 @@
     };
     area.addEventListener('input', update);
     update();
+
+    const plagiatForm = document.getElementById('plagiatForm');
+    const plagiatSubmitBtn = document.getElementById('plagiatSubmitBtn');
+    const defaultPlagiatBtnHtml = plagiatSubmitBtn ? plagiatSubmitBtn.innerHTML : '';
+
+    if (plagiatForm && plagiatSubmitBtn) {
+        plagiatForm.addEventListener('submit', (event) => {
+            if (plagiatSubmitBtn.dataset.submitting === 'true') {
+                event.preventDefault();
+                return;
+            }
+
+            plagiatSubmitBtn.dataset.submitting = 'true';
+            plagiatSubmitBtn.disabled = true;
+            plagiatSubmitBtn.innerHTML = '<svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"></path></svg><span>Sedang memeriksa...</span>';
+        });
+
+        window.addEventListener('pageshow', () => {
+            plagiatSubmitBtn.dataset.submitting = 'false';
+            plagiatSubmitBtn.disabled = false;
+            plagiatSubmitBtn.innerHTML = defaultPlagiatBtnHtml;
+        });
+    }
 </script>
 @endpush

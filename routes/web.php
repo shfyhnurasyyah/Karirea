@@ -18,10 +18,12 @@ Route::get('/mulai', fn () => view('mulai'))->name('mulai');
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('/login', [AdminAuthController::class, 'showLoginForm'])->name('login');
-        Route::post('/login', [AdminAuthController::class, 'login'])->name('login.post');
+        Route::post('/login', [AdminAuthController::class, 'login'])
+            ->middleware('throttle:5,1')
+            ->name('login.post');
     });
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
     });
@@ -37,7 +39,11 @@ Route::get('/cv/optimasi', function () {
 
 Route::post('/cv/store', [CvController::class, 'store'])->name('cv.store');
 Route::get('/cv/hasil/{cv}', [CvController::class, 'show'])->name('cv.result');
+Route::post('/cv/retry/{cv}', [CvController::class, 'retry'])->name('cv.retry');
+Route::get('/cv/foto/{cv}', [CvController::class, 'photo'])->name('cv.photo');
 Route::get('/cv/checkout/{cv}', [CvController::class, 'checkout'])->name('cv.checkout');
+Route::post('/cv/checkout/{cv}', [CvController::class, 'checkoutStore'])->name('cv.checkout.store');
+Route::get('/cv/unduh/{cv}', [CvController::class, 'download'])->name('cv.download');
 
 Route::prefix('plagiat')->name('plagiat.')->group(function () {
     Route::get('/create', [PlagiatController::class, 'create'])->name('create');

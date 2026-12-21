@@ -91,14 +91,43 @@ class GeminiClient
     }
 
     /**
-     * Gabungkan semua bagian teks jawaban, abaikan bagian "thought" bila ada.
+     * Validasi finishReason / blockReason lalu gabungkan bagian teks jawaban,
+     * abaikan bagian "thought" bila ada.
      */
-    private function extractText(array $parts): string
+    private function extractText(array $response): string
     {
-        return collect($parts)
+        $blockReason = data_get($response, 'promptFeedback.blockReason');
+        if (is_string($blockReason) && $blockReason !== '') {
+            Log::warning('Gemini prompt blocked', ['block_reason' => $blockReason]);
+            throw new RuntimeException("Permintaan diblokir oleh filter keamanan AI ({$blockReason}).");
+        }
+
+        $finishReason = data_get($response, 'candidates.0.finishReason');
+        if ($finishReason === 'MAX_TOKENS') {
+            Log::warning('Gemini response truncated', ['finish_reason' => $finishReason]);
+            throw new RuntimeException('Respons AI terpotong karena melebihi batas token (MAX_TOKENS).');
+        }
+
+        if (is_string($finishReason) && $finishReason !== '' && $finishReason !== 'STOP') {
+            Log::warning('Gemini response blocked or incomplete', ['finish_reason' => $finishReason]);
+            throw new RuntimeException("Respons AI tidak selesai atau diblokir ({$finishReason}).");
+        }
+
+        $parts = data_get($response, 'candidates.0.content.parts', []);
+        $text = collect(is_array($parts) ? $parts : [])
             ->reject(fn ($p) => ! empty($p['thought']))
             ->pluck('text')
-            ->filter()
+            ->filter(fn ($t) => is_string($t) && $t !== '')
             ->implode('');
+
+        if ($text === '') {
+            Log::warning('Gemini returned empty text', [
+                'finish_reason' => $finishReason,
+                'block_reason' => $blockReason,
+            ]);
+            throw new RuntimeException('Respons AI kosong dan tidak menghasilkan teks.');
+        }
+
+        return $text;
     }
 }

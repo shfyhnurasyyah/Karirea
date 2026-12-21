@@ -26,7 +26,29 @@
             <a href="{{ route('admin.login') }}" class="min-h-11 rounded-lg px-3 flex items-center">Masuk Admin</a>
             <a href="{{ route('mulai') }}" class="min-h-11 rounded-lg bg-primary px-5 font-semibold text-primary-foreground shadow-md flex items-center">Mulai gratis</a>
           </nav>
+          <div class="flex items-center gap-2 lg:hidden">
+            <a href="{{ route('mulai') }}" class="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm">Mulai gratis</a>
+            <button
+              id="mobileMenuToggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="mobileMenu"
+              aria-label="Buka menu navigasi"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card text-foreground"
+            >
+              <iconify-icon id="mobileMenuIcon" icon="lucide:menu" class="text-xl"></iconify-icon>
+            </button>
+          </div>
         </div>
+        <nav id="mobileMenu" aria-label="Navigasi mobile" class="hidden border-t border-border bg-background px-6 py-4 lg:hidden">
+          <div class="flex flex-col gap-3 text-sm font-medium">
+            <a href="#cara" class="py-1.5">Cara kerja</a>
+            <a href="#template" class="py-1.5">Template</a>
+            <a href="#faq" class="py-1.5">FAQ</a>
+            <a href="{{ route('admin.login') }}" class="py-1.5 text-primary font-semibold">Masuk Admin</a>
+            <a href="{{ route('mulai') }}" class="mt-1 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 font-semibold text-primary-foreground shadow-sm">Mulai gratis</a>
+          </div>
+        </nav>
       </header>
       <main>
         <section class="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:py-24">
@@ -103,6 +125,45 @@
           </div>
         </section>
 
+        <section id="template" class="mx-auto w-full max-w-7xl px-6 py-16">
+          <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div class="max-w-2xl">
+              <p class="font-semibold text-primary">TEMPLATE CV ATS</p>
+              <h2 class="mt-2 font-heading text-3xl font-bold">Pilih gaya tampilan yang paling sesuai dengan industri</h2>
+            </div>
+            <a href="{{ route('cv.create') }}" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-border px-5 text-sm font-semibold hover:bg-muted">Coba semua template</a>
+          </div>
+          <div class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+            <article class="rounded-xl border border-border bg-card p-6 shadow-sm">
+              <div class="mb-4 h-24 rounded-lg bg-secondary p-4">
+                <div class="h-2 w-1/2 rounded bg-primary"></div>
+                <div class="mt-3 h-1.5 w-full rounded bg-border"></div>
+                <div class="mt-2 h-1.5 w-4/5 rounded bg-border"></div>
+              </div>
+              <h3 class="font-heading text-lg font-semibold">Klasik</h3>
+              <p class="mt-2 text-sm leading-6 text-muted-foreground">Tata letak bersih dan terstruktur rapi untuk korporasi, perbankan, serta posisi administrasi.</p>
+            </article>
+            <article class="rounded-xl border border-border bg-card p-6 shadow-sm">
+              <div class="mb-4 h-24 rounded-lg border-t-4 border-primary bg-muted p-4">
+                <div class="h-2 w-1/2 rounded bg-primary"></div>
+                <div class="mt-3 h-1.5 w-full rounded bg-border"></div>
+                <div class="mt-2 h-1.5 w-3/4 rounded bg-border"></div>
+              </div>
+              <h3 class="font-heading text-lg font-semibold">Modern</h3>
+              <p class="mt-2 text-sm leading-6 text-muted-foreground">Aksen warna tegas di bagian atas dengan hierarki visual ringkas untuk startup dan teknologi.</p>
+            </article>
+            <article class="rounded-xl border border-border bg-card p-6 shadow-sm">
+              <div class="mb-4 h-24 rounded-lg bg-accent p-4">
+                <div class="h-2 w-1/2 rounded bg-primary"></div>
+                <div class="mt-3 h-1.5 w-full rounded bg-card"></div>
+                <div class="mt-2 h-1.5 w-2/3 rounded bg-card"></div>
+              </div>
+              <h3 class="font-heading text-lg font-semibold">Elegan</h3>
+              <p class="mt-2 text-sm leading-6 text-muted-foreground">Tipografi serif klasik pada judul untuk menonjolkan kesan profesional di bidang kreatif dan manajerial.</p>
+            </article>
+          </div>
+        </section>
+
         <section id="faq" class="mx-auto w-full max-w-3xl px-6 py-16">
           <p class="text-center font-semibold text-primary">PERTANYAAN UMUM</p>
           <h2 class="mt-2 text-center font-heading text-3xl font-bold">Yang perlu kamu tahu</h2>
@@ -129,5 +190,31 @@
         </div>
       </footer>
     </div>
+    <script>
+      const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+      const mobileMenu = document.getElementById('mobileMenu');
+      const mobileMenuIcon = document.getElementById('mobileMenuIcon');
+
+      if (mobileMenuToggle && mobileMenu) {
+        mobileMenuToggle.addEventListener('click', () => {
+          const isOpen = !mobileMenu.classList.contains('hidden');
+          mobileMenu.classList.toggle('hidden', isOpen);
+          mobileMenuToggle.setAttribute('aria-expanded', String(!isOpen));
+          if (mobileMenuIcon) {
+            mobileMenuIcon.setAttribute('icon', isOpen ? 'lucide:menu' : 'lucide:x');
+          }
+        });
+
+        mobileMenu.querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', () => {
+            mobileMenu.classList.add('hidden');
+            mobileMenuToggle.setAttribute('aria-expanded', 'false');
+            if (mobileMenuIcon) {
+              mobileMenuIcon.setAttribute('icon', 'lucide:menu');
+            }
+          });
+        });
+      }
+    </script>
   </body>
 </html>

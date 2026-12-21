@@ -73,7 +73,7 @@
                 @endif
 
                 <!-- Form Login -->
-                <form action="{{ route('admin.login.post') }}" method="POST" class="space-y-5" novalidate>
+                <form id="adminLoginForm" action="{{ route('admin.login.post') }}" method="POST" class="space-y-5" novalidate>
                     @csrf
 
                     <!-- Input Email -->
@@ -154,8 +154,9 @@
                     <!-- Tombol Masuk -->
                     <div class="pt-2">
                         <button
+                            id="adminLoginSubmit"
                             type="submit"
-                            class="w-full rounded-xl bg-[#1F8A8C] hover:bg-[#167072] active:scale-[0.99] text-white py-3.5 px-4 font-heading font-semibold text-sm shadow-md shadow-[#1F8A8C]/20 transition-all flex items-center justify-center gap-2"
+                            class="w-full rounded-xl bg-[#1F8A8C] hover:bg-[#167072] active:scale-[0.99] text-white py-3.5 px-4 font-heading font-semibold text-sm shadow-md shadow-[#1F8A8C]/20 transition-all flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-75"
                         >
                             <span>Masuk ke Panel</span>
                             <iconify-icon icon="lucide:arrow-right" class="text-base"></iconify-icon>
@@ -163,7 +164,8 @@
                     </div>
                 </form>
 
-                <!-- Informasi Akun Bawaan (Default Credentials) -->
+                <!-- Informasi Akun Bawaan (Default Credentials, hanya untuk local) -->
+                @if (app()->isLocal())
                 <div class="mt-8 rounded-xl border border-dashed border-[#D9E6E6] bg-[#F5F8F8] p-4 text-xs text-[#62757B]">
                     <div class="flex items-center gap-1.5 font-semibold text-[#16313A] mb-1.5">
                         <iconify-icon icon="lucide:info" class="text-sm text-[#1F8A8C]"></iconify-icon>
@@ -178,6 +180,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
             </div>
 
             <!-- Footer copyright kecil -->
@@ -198,6 +201,29 @@
                 const isPassword = passwordInput.getAttribute('type') === 'password';
                 passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
                 eyeIcon.setAttribute('icon', isPassword ? 'lucide:eye-off' : 'lucide:eye');
+            });
+        }
+
+        const adminLoginForm = document.getElementById('adminLoginForm');
+        const adminLoginSubmit = document.getElementById('adminLoginSubmit');
+        const defaultLoginBtnHtml = adminLoginSubmit ? adminLoginSubmit.innerHTML : '';
+
+        if (adminLoginForm && adminLoginSubmit) {
+            adminLoginForm.addEventListener('submit', function (event) {
+                if (adminLoginSubmit.dataset.submitting === 'true') {
+                    event.preventDefault();
+                    return;
+                }
+
+                adminLoginSubmit.dataset.submitting = 'true';
+                adminLoginSubmit.disabled = true;
+                adminLoginSubmit.innerHTML = '<svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"></path></svg><span>Sedang memproses...</span>';
+            });
+
+            window.addEventListener('pageshow', function () {
+                adminLoginSubmit.dataset.submitting = 'false';
+                adminLoginSubmit.disabled = false;
+                adminLoginSubmit.innerHTML = defaultLoginBtnHtml;
             });
         }
     </script>
