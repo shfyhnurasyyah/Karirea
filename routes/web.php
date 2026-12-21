@@ -53,6 +53,7 @@ Route::prefix('plagiat')->name('plagiat.')->group(function () {
 
 Route::get('/resume/create', [ResumeController::class, 'create'])->name('resume.create');
 Route::post('/resume', [ResumeController::class, 'store'])->name('resume.store');
+Route::get('/resume/foto', [ResumeController::class, 'prefillPhoto'])->name('resume.prefill-photo');
 
 Route::get('/checkout', [PaymentController::class, 'checkout'])->name('checkout');
 Route::post('/payment/token', [PaymentController::class, 'createToken'])->name('payment.token');

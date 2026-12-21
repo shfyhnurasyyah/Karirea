@@ -28,6 +28,9 @@ class AdminAuthTest extends TestCase
                 'password' => Hash::make('password'),
             ]
         );
+        if (! $user->is_admin) {
+            $user->forceFill(['is_admin' => true])->save();
+        }
 
         $response = $this->post(route('admin.login.post'), [
             'email' => 'admin@karirea.id',
@@ -66,6 +69,9 @@ class AdminAuthTest extends TestCase
                 'password' => Hash::make('password'),
             ]
         );
+        if (! $user->is_admin) {
+            $user->forceFill(['is_admin' => true])->save();
+        }
 
         $response = $this->actingAs($user)->post(route('admin.logout'));
 

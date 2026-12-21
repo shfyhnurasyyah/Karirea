@@ -6,7 +6,9 @@ use App\Models\Resume;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 class ResumeController extends Controller
@@ -48,7 +50,7 @@ class ResumeController extends Controller
                 $data['foto'] = $photoPath;
             }
 
-            Resume::create($data);
+            $resume = Resume::create($data);
         } catch (Throwable $exception) {
             if ($photoPath) {
                 Storage::disk('public')->delete($photoPath);
@@ -62,6 +64,12 @@ class ResumeController extends Controller
             return back()
                 ->withInput()
                 ->withErrors(['posisi' => 'Terjadi gangguan saat menyimpan data pribadi. Silakan coba lagi.']);
+        }
+
+        if ($photoPath) {
+            session(['prefill_resume_photo_id' => $resume->id]);
+        } else {
+            session()->forget('prefill_resume_photo_id');
         }
 
         $namaLengkap = trim($data['nama_depan'] . ' ' . $data['nama_belakang']);
@@ -78,5 +86,25 @@ class ResumeController extends Controller
                 'target_posisi' => $data['posisi'] ?? '',
                 'teks_cv_asli'  => implode("\n", $prefillLines) . "\n\nPengalaman & Pendidikan:\n",
             ]);
+    }
+
+    public function prefillPhoto(): Response
+    {
+        $resumeId = session('prefill_resume_photo_id');
+        if (! $resumeId) {
+            abort(404);
+        }
+
+        $resume = Resume::find($resumeId);
+        if (
+            ! $resume
+            || ! is_string($resume->foto)
+            || ! Str::startsWith($resume->foto, 'foto/')
+            || ! Storage::disk('public')->exists($resume->foto)
+        ) {
+            abort(404);
+        }
+
+        return Storage::disk('public')->response($resume->foto);
     }
 }

@@ -68,11 +68,32 @@
       border: 1px dashed var(--primary); background: var(--primary-soft);
       border-radius: 14px; cursor: pointer;
     }
+    .upload:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
     .upload .plus {
       width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--primary);
-      display: grid; place-items: center; font-size: 22px; font-weight: 700;
+      display: grid; place-items: center; font-size: 22px; font-weight: 700; flex-shrink: 0;
+      overflow: hidden;
     }
+    .upload .plus img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .upload .plus img[hidden], #fotoPlus[hidden], #fotoClientError[hidden] { display: none; }
+    .upload .meta { min-width: 0; }
+    .upload .meta strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .upload small { display: block; color: var(--muted); margin-top: 2px; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .remove-foto {
+      margin-top: 8px; background: none; border: 0; padding: 0;
+      color: #c0392b; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .remove-foto[hidden] { display: none; }
+    .pv-head { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+    .pv-foto {
+      width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
+      border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .pv-foto[hidden] { display: none; }
 
     .actions { display: flex; justify-content: flex-end; margin-top: 32px; }
     .btn {
@@ -127,11 +148,19 @@
 
     @if (session('sukses')) <div class="ok">{{ session('sukses') }}</div> @endif
 
-    <label class="upload">
-      <input type="file" name="foto" accept="image/*" hidden>
-      <span class="plus">+</span>
-      <span><strong>Tambah foto</strong><small>Opsional, pilih file gambar</small></span>
+    <label class="upload" for="fotoInput">
+      <input id="fotoInput" class="sr-only" type="file" name="foto" accept="image/*">
+      <span class="plus">
+        <span id="fotoPlus">+</span>
+        <img id="fotoThumb" alt="Preview foto yang dipilih" hidden>
+      </span>
+      <span class="meta">
+        <strong id="fotoLabel">Tambah foto</strong>
+        <small id="fotoHint">Opsional, pilih file gambar (maks. 2 MB)</small>
+      </span>
     </label>
+    <button id="hapusFotoBtn" class="remove-foto" type="button" hidden>Hapus foto</button>
+    <span id="fotoClientError" class="error" hidden></span>
     @error('foto') <span class="error">{{ $message }}</span> @enderror
 
     <label class="field">Posisi yang diinginkan</label>
@@ -163,9 +192,14 @@
 
   <aside class="preview">
     <small>Detail pribadi</small>
-    <h2 id="pv-nama">Nama Anda</h2>
-    <p class="pos" id="pv-posisi">Posisi</p>
-    <p class="mail" id="pv-email">email@contoh.com</p>
+    <div class="pv-head">
+      <img id="pv-foto" class="pv-foto" alt="Preview foto profil" hidden>
+      <div>
+        <h2 id="pv-nama" style="margin-top:0">Nama Anda</h2>
+        <p class="pos" id="pv-posisi">Posisi</p>
+        <p class="mail" id="pv-email">email@contoh.com</p>
+      </div>
+    </div>
   </aside>
 </main>
 
@@ -177,6 +211,74 @@
   q('nama_belakang').addEventListener('input', nama);
   q('posisi').addEventListener('input', e => set('pv-posisi', e.target.value, 'Posisi'));
   q('email').addEventListener('input', e => set('pv-email', e.target.value, 'email@contoh.com'));
+
+  const fotoInput = document.getElementById('fotoInput');
+  const fotoPlus = document.getElementById('fotoPlus');
+  const fotoThumb = document.getElementById('fotoThumb');
+  const fotoLabel = document.getElementById('fotoLabel');
+  const fotoHint = document.getElementById('fotoHint');
+  const hapusFotoBtn = document.getElementById('hapusFotoBtn');
+  const fotoClientError = document.getElementById('fotoClientError');
+  const pvFoto = document.getElementById('pv-foto');
+  let fotoObjectUrl;
+
+  const resetFoto = () => {
+    fotoInput.value = '';
+    if (fotoObjectUrl) {
+      URL.revokeObjectURL(fotoObjectUrl);
+      fotoObjectUrl = undefined;
+    }
+    fotoThumb.hidden = true;
+    fotoThumb.removeAttribute('src');
+    pvFoto.hidden = true;
+    pvFoto.removeAttribute('src');
+    fotoPlus.hidden = false;
+    fotoLabel.textContent = 'Tambah foto';
+    fotoHint.textContent = 'Opsional, pilih file gambar (maks. 2 MB)';
+    hapusFotoBtn.hidden = true;
+  };
+
+  fotoInput.addEventListener('change', () => {
+    fotoClientError.hidden = true;
+    fotoClientError.textContent = '';
+
+    const file = fotoInput.files[0];
+    if (!file) {
+      resetFoto();
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      resetFoto();
+      fotoClientError.textContent = 'File foto harus berupa gambar yang valid.';
+      fotoClientError.hidden = false;
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      resetFoto();
+      fotoClientError.textContent = 'Ukuran foto maksimal 2 MB.';
+      fotoClientError.hidden = false;
+      return;
+    }
+
+    if (fotoObjectUrl) URL.revokeObjectURL(fotoObjectUrl);
+    fotoObjectUrl = URL.createObjectURL(file);
+    fotoThumb.src = fotoObjectUrl;
+    fotoThumb.hidden = false;
+    pvFoto.src = fotoObjectUrl;
+    pvFoto.hidden = false;
+    fotoPlus.hidden = true;
+    fotoLabel.textContent = file.name;
+    fotoHint.textContent = 'Klik kotak ini untuk ganti foto';
+    hapusFotoBtn.hidden = false;
+  });
+
+  hapusFotoBtn.addEventListener('click', () => {
+    fotoClientError.hidden = true;
+    fotoClientError.textContent = '';
+    resetFoto();
+  });
 </script>
 </body>
 </html>

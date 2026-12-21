@@ -194,32 +194,43 @@
                 </div>
               </div>
 
+              @php
+                $prefillResumeId = session('prefill_resume_photo_id');
+                $prefillResume = $prefillResumeId ? \App\Models\Resume::find($prefillResumeId) : null;
+                $hasPrefillPhoto = $prefillResume
+                    && is_string($prefillResume->foto)
+                    && \Illuminate\Support\Str::startsWith($prefillResume->foto, 'foto/')
+                    && \Illuminate\Support\Facades\Storage::disk('public')->exists($prefillResume->foto);
+                $usePrefillPhoto = (bool) old('use_prefill_foto', $hasPrefillPhoto);
+                $sertakanFotoAwal = (bool) old('sertakan_foto', $usePrefillPhoto);
+              @endphp
+              <input id="usePrefillFoto" type="hidden" name="use_prefill_foto" value="{{ $usePrefillPhoto ? '1' : '0' }}">
               <div class="mt-5 flex items-center justify-between rounded-lg bg-muted p-3">
                 <span class="text-sm font-semibold">Sertakan foto</span>
                 <label class="relative inline-flex cursor-pointer items-center">
                   <input id="sertakanFotoToggle" type="checkbox" name="sertakan_foto" value="1" class="peer sr-only"
-                    @checked(old('sertakan_foto'))
+                    @checked($sertakanFotoAwal)
                     onchange="document.getElementById('fotoBox').classList.toggle('hidden', !this.checked)">
                   <div class="h-6 w-11 rounded-full bg-border peer-checked:bg-primary transition-colors"></div>
                   <div class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-card transition-transform peer-checked:translate-x-5"></div>
                 </label>
               </div>
-              <div id="fotoBox" class="{{ old('sertakan_foto') ? '' : 'hidden' }} mt-3 space-y-3">
+              <div id="fotoBox" class="{{ $sertakanFotoAwal ? '' : 'hidden' }} mt-3 space-y-3">
                 <div class="rounded-xl border border-border bg-background p-4">
                   <div class="flex items-center gap-4">
                     <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-primary">
-                      <img id="fotoPreview" class="hidden h-full w-full object-cover" alt="Preview foto profil" />
-                      <iconify-icon id="fotoPlaceholder" icon="lucide:user-round" class="text-2xl"></iconify-icon>
+                      <img id="fotoPreview" src="{{ $usePrefillPhoto ? route('resume.prefill-photo') : '' }}" class="{{ $usePrefillPhoto ? '' : 'hidden' }} h-full w-full object-cover" alt="Preview foto profil" />
+                      <iconify-icon id="fotoPlaceholder" icon="lucide:user-round" class="{{ $usePrefillPhoto ? 'hidden' : '' }} text-2xl"></iconify-icon>
                     </div>
                     <div class="min-w-0 flex-1">
                       <p class="text-sm font-semibold">Foto profil</p>
-                      <p id="fotoFileName" class="mt-1 truncate text-xs text-muted-foreground">Pilih foto terbaikmu untuk CV</p>
+                      <p id="fotoFileName" class="mt-1 truncate text-xs text-muted-foreground">{{ $usePrefillPhoto ? 'Foto dari data pribadi' : 'Pilih foto terbaikmu untuk CV' }}</p>
                       <div class="mt-3 flex flex-wrap items-center gap-2">
                         <label for="fotoProfilInput" class="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">
                           <iconify-icon icon="lucide:upload"></iconify-icon>
                           Pilih foto
                         </label>
-                        <button id="hapusFoto" type="button" class="hidden min-h-9 rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted">
+                        <button id="hapusFoto" type="button" class="{{ $usePrefillPhoto ? '' : 'hidden' }} min-h-9 rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted">
                           Hapus
                         </button>
                       </div>
@@ -253,12 +264,14 @@
       const fotoPlaceholder = document.getElementById('fotoPlaceholder');
       const fotoFileName = document.getElementById('fotoFileName');
       const hapusFoto = document.getElementById('hapusFoto');
+      const usePrefillFoto = document.getElementById('usePrefillFoto');
       let fotoPreviewUrl;
 
       fotoInput.addEventListener('change', () => {
         const foto = fotoInput.files[0];
         if (!foto) return;
 
+        if (usePrefillFoto) usePrefillFoto.value = '0';
         if (fotoPreviewUrl) URL.revokeObjectURL(fotoPreviewUrl);
         fotoPreviewUrl = URL.createObjectURL(foto);
         fotoPreview.src = fotoPreviewUrl;
@@ -270,6 +283,7 @@
 
       hapusFoto.addEventListener('click', () => {
         fotoInput.value = '';
+        if (usePrefillFoto) usePrefillFoto.value = '0';
         fotoPreview.removeAttribute('src');
         fotoPreview.classList.add('hidden');
         fotoPlaceholder.classList.remove('hidden');

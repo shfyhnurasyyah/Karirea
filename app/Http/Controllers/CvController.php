@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cv;
+use App\Models\Resume;
 use App\Services\CvOptimizer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +35,7 @@ class CvController extends Controller
             'tema_warna' => ['nullable', 'in:#1D4ED8,#15803D,#B91C1C,#111827'],
             'sertakan_foto' => ['nullable', 'boolean'],
             'foto_profil' => ['nullable', 'image', 'max:2048'],
+            'use_prefill_foto' => ['nullable', 'boolean'],
             'bentuk_foto' => ['nullable', 'in:Lingkaran,Kotak'],
         ], [
             'file_cv.required_without' => 'Unggah file CV atau tempel teks CV terlebih dahulu.',
@@ -128,6 +130,27 @@ class CvController extends Controller
                     throw new RuntimeException('Foto profil gagal disimpan.');
                 }
                 $storedPaths[] = $photoPath;
+            } elseif ($request->boolean('use_prefill_foto') && $request->boolean('sertakan_foto')) {
+                $resumeId = session('prefill_resume_photo_id');
+                $resume = $resumeId ? Resume::find($resumeId) : null;
+                if (
+                    $resume
+                    && is_string($resume->foto)
+                    && Str::startsWith($resume->foto, 'foto/')
+                    && Storage::disk('public')->exists($resume->foto)
+                ) {
+                    $photoContents = Storage::disk('public')->get($resume->foto);
+                    if (is_string($photoContents) && $photoContents !== '') {
+                        $ext = preg_replace('/[^a-zA-Z0-9]/', '', (string) pathinfo($resume->foto, PATHINFO_EXTENSION));
+                        $ext = $ext !== '' ? strtolower($ext) : 'jpg';
+                        $targetPath = 'cvs/photos/' . Str::random(40) . '.' . $ext;
+                        if (! $disk->put($targetPath, $photoContents)) {
+                            throw new RuntimeException('Foto profil gagal disalin.');
+                        }
+                        $photoPath = $targetPath;
+                        $storedPaths[] = $photoPath;
+                    }
+                }
             }
 
             do {
@@ -153,6 +176,8 @@ class CvController extends Controller
                 ],
                 'status' => 'diproses',
             ]);
+
+            session()->forget('prefill_resume_photo_id');
         } catch (Throwable $exception) {
             if ($storedPaths !== []) {
                 $disk->delete($storedPaths);
