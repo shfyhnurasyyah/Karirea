@@ -56,7 +56,7 @@ class GeminiClient
             }
 
             if ($res->successful()) {
-                $text = $this->extractText($res->json('candidates.0.content.parts', []));
+                $text = $this->extractText($res->json() ?? []);
 
                 if ($text !== '') {
                     return $text;
