@@ -57,7 +57,7 @@ class CvOptimasiTest extends TestCase
         Storage::disk('local')->assertExists($cv->file_asli_path);
         $this->get(route('cv.result', $cv))
             ->assertOk()
-            ->assertSee('CV kamu sudah siap')
+            ->assertSee('CV kamu siap ditinjau')
             ->assertSee('Staff Administrasi');
     }
 
