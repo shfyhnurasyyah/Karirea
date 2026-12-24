@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cv;
+use App\Services\AtsScorer;
 use App\Services\CvOptimizer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,7 @@ class CvController extends Controller
 {
     private const MAX_CV_TEXT_LENGTH = 15000;
 
-    public function store(Request $request, CvOptimizer $optimizer): RedirectResponse
+    public function store(Request $request, CvOptimizer $optimizer, AtsScorer $scorer): RedirectResponse
     {
         $validated = $request->validate([
             'file_cv' => ['nullable', 'required_without:teks_cv_asli', 'file', 'max:10240', 'mimetypes:application/pdf,text/plain,image/jpeg,image/png,image/webp'],
@@ -185,17 +186,30 @@ class CvController extends Controller
                 ? mb_substr(trim($result['extracted_job_text']), 0, self::MAX_CV_TEXT_LENGTH, 'UTF-8')
                 : null;
 
+            $hasJobDescription = $useJobContext
+                && (trim((string) $cv->deskripsi_lowongan) !== '' || ($extractedJobText !== null && $extractedJobText !== ''));
+
+            $ats = $scorer->score(
+                $result['cv'],
+                $result['role_keywords'] ?? [],
+                $result['keywords_matched'] ?? [],
+                $result['keywords_missing'] ?? [],
+                $hasJobDescription,
+            );
+
             $cv->update([
                 'teks_lowongan_hasil_ekstrak' => $extractedJobText ?: null,
                 'hasil_optimasi_teks' => $optimizer->plainText($result['cv']),
                 'feedback_ai' => [
                     'cv' => $result['cv'],
+                    'role_keywords' => $result['role_keywords'] ?? [],
                     'keywords_matched' => $result['keywords_matched'] ?? [],
                     'keywords_missing' => $result['keywords_missing'] ?? [],
                     'suggestions' => $result['suggestions'] ?? [],
+                    'ats_breakdown' => $ats,
                 ],
-                'skor_ats' => isset($result['ats_score']) ? (int) $result['ats_score'] : null,
-                'skor_kata_kunci' => count($result['keywords_matched'] ?? []),
+                'skor_ats' => $ats['total'],
+                'skor_kata_kunci' => $ats['keywords']['matched'],
                 'status' => 'selesai',
             ]);
         } catch (Throwable $exception) {
@@ -227,7 +241,7 @@ class CvController extends Controller
         return view('cv.hasil', compact('cv'));
     }
 
-    public function retry(Cv $cv, CvOptimizer $optimizer): RedirectResponse
+    public function retry(Cv $cv, CvOptimizer $optimizer, AtsScorer $scorer): RedirectResponse
     {
         if (in_array($cv->status, ['selesai', 'dibayar'], true)) {
             return redirect()->route('cv.result', $cv);
@@ -299,17 +313,30 @@ class CvController extends Controller
                 ? mb_substr(trim($result['extracted_job_text']), 0, self::MAX_CV_TEXT_LENGTH, 'UTF-8')
                 : $cv->teks_lowongan_hasil_ekstrak;
 
+            $hasJobDescription = $useJobContext
+                && (trim((string) $cv->deskripsi_lowongan) !== '' || ! empty($extractedJobText));
+
+            $ats = $scorer->score(
+                $result['cv'],
+                $result['role_keywords'] ?? [],
+                $result['keywords_matched'] ?? [],
+                $result['keywords_missing'] ?? [],
+                $hasJobDescription,
+            );
+
             $cv->update([
                 'teks_lowongan_hasil_ekstrak' => $extractedJobText ?: null,
                 'hasil_optimasi_teks' => $optimizer->plainText($result['cv']),
                 'feedback_ai' => [
                     'cv' => $result['cv'],
+                    'role_keywords' => $result['role_keywords'] ?? [],
                     'keywords_matched' => $result['keywords_matched'] ?? [],
                     'keywords_missing' => $result['keywords_missing'] ?? [],
                     'suggestions' => $result['suggestions'] ?? [],
+                    'ats_breakdown' => $ats,
                 ],
-                'skor_ats' => isset($result['ats_score']) ? (int) $result['ats_score'] : null,
-                'skor_kata_kunci' => count($result['keywords_matched'] ?? []),
+                'skor_ats' => $ats['total'],
+                'skor_kata_kunci' => $ats['keywords']['matched'],
                 'status' => 'selesai',
             ]);
         } catch (Throwable $exception) {

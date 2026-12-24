@@ -53,6 +53,9 @@ Route::prefix('plagiat')->name('plagiat.')->group(function () {
 
 Route::get('/resume/create', [ResumeController::class, 'create'])->name('resume.create');
 Route::post('/resume', [ResumeController::class, 'store'])->name('resume.store');
+Route::get('/resume/builder', [ResumeController::class, 'builder'])->name('resume.builder');
+Route::post('/resume/blueprint', [ResumeController::class, 'blueprint'])->name('resume.blueprint');
+Route::post('/resume/generate', [ResumeController::class, 'generate'])->name('resume.generate');
 
 Route::get('/checkout', [PaymentController::class, 'checkout'])->name('checkout');
 Route::post('/payment/token', [PaymentController::class, 'createToken'])->name('payment.token');

@@ -28,8 +28,37 @@ class CvOptimasiTest extends TestCase
         Storage::fake('local');
         $optimizer = $this->mock(CvOptimizer::class);
         $optimizer->shouldReceive('run')->once()->andReturn([
-            'cv' => ['name' => 'Budi', 'headline' => 'Staff Administrasi'],
-            'ats_score' => 80,
+            'cv' => [
+                'name' => 'Budi',
+                'headline' => 'Staff Administrasi',
+                'contact' => [
+                    'email' => 'budi@example.com',
+                    'phone' => '081234567890',
+                    'location' => 'Jakarta',
+                    'links' => [],
+                ],
+                'summary' => 'Profesional administrasi dengan pengalaman pengolahan data.',
+                'experience' => [[
+                    'role' => 'Staff Administrasi',
+                    'company' => 'PT Maju',
+                    'period' => '2022 - 2024',
+                    'bullets' => ['Mengelola 120 dokumen per bulan menggunakan Excel.'],
+                ]],
+                'education' => [[
+                    'school' => 'Universitas Indonesia',
+                    'degree' => 'S1 Administrasi',
+                    'period' => '2018 - 2022',
+                    'notes' => '',
+                ]],
+                'skills' => [
+                    'hard' => ['Administrasi', 'Pengolahan Data'],
+                    'soft' => ['Komunikasi'],
+                    'tools' => ['Excel'],
+                ],
+                'certifications' => [],
+                'projects' => [],
+            ],
+            'role_keywords' => ['Administrasi', 'Excel'],
             'keywords_matched' => ['Administrasi'],
             'keywords_missing' => [],
             'suggestions' => [],
@@ -50,15 +79,21 @@ class CvOptimasiTest extends TestCase
             'id' => $cv->id,
             'target_posisi' => 'Data Analyst',
             'hasil_optimasi_teks' => "Budi\nStaff Administrasi",
-            'skor_ats' => 80,
+            'skor_ats' => 97,
+            'skor_kata_kunci' => 2,
             'status' => 'selesai',
         ]);
+        $this->assertSame(97, data_get($cv->feedback_ai, 'ats_breakdown.total'));
+        $this->assertSame(['Administrasi', 'Excel'], data_get($cv->feedback_ai, 'role_keywords'));
         $this->assertNotSame((string) $cv->id, $cv->kode_pesanan);
         Storage::disk('local')->assertExists($cv->file_asli_path);
         $this->get(route('cv.result', $cv))
             ->assertOk()
             ->assertSee('CV kamu siap ditinjau')
-            ->assertSee('Staff Administrasi');
+            ->assertSee('Staff Administrasi')
+            ->assertSee('97')
+            ->assertSee('2/2')
+            ->assertSee('20/20');
     }
 
     public function test_formulir_menerima_teks_cv_tanpa_file(): void

@@ -21,12 +21,21 @@
       && \Illuminate\Support\Facades\Storage::disk('local')->exists($cv->foto_path);
   $photoShape = ($settings['bentuk_foto'] ?? 'Lingkaran') === 'Kotak' ? 'rounded-xl' : 'rounded-full';
   $score = is_numeric($cv->skor_ats) ? min(100, max(0, (int) $cv->skor_ats)) : null;
-  $structureSections = count(array_filter([
-      $result['summary'] ?? null,
-      $result['experience'] ?? null,
-      $result['education'] ?? null,
-      $allSkills,
-  ], fn ($section) => ! empty($section)));
+  $breakdown = is_array($feedback['ats_breakdown'] ?? null) ? $feedback['ats_breakdown'] : null;
+  $structureSections = is_numeric($breakdown['structure']['filled'] ?? null)
+      ? (int) $breakdown['structure']['filled']
+      : count(array_filter([
+          $result['summary'] ?? null,
+          $result['experience'] ?? null,
+          $result['education'] ?? null,
+          $allSkills,
+      ], fn ($section) => ! empty($section)));
+  $keywordLabel = $breakdown && is_numeric($breakdown['keywords']['total'] ?? null) && (int) $breakdown['keywords']['total'] > 0
+      ? ((int) ($breakdown['keywords']['matched'] ?? 0)) . '/' . ((int) $breakdown['keywords']['total'])
+      : ($cv->skor_kata_kunci ?? count($matchedKeywords));
+  $impactLabel = $breakdown && is_numeric($breakdown['impact']['score'] ?? null) && is_numeric($breakdown['impact']['max'] ?? null)
+      ? ((int) $breakdown['impact']['score']) . '/' . ((int) $breakdown['impact']['max'])
+      : '—';
   $improvementCount = count($suggestions) + count($missingKeywords);
 
   if ($score === null) {
@@ -277,11 +286,11 @@
                 </div>
                 <div class="rounded-lg bg-secondary p-2.5">
                   <p class="text-[11px] text-secondary-foreground">Kata kunci</p>
-                  <p class="mt-0.5 text-sm font-semibold text-primary">{{ $cv->skor_kata_kunci ?? count($matchedKeywords) }}</p>
+                  <p class="mt-0.5 text-sm font-semibold text-primary">{{ $keywordLabel }}</p>
                 </div>
                 <div class="rounded-lg bg-accent p-2.5">
                   <p class="text-[11px] text-accent-foreground">Dampak</p>
-                  <p class="mt-0.5 text-sm font-semibold text-accent-foreground">—</p>
+                  <p class="mt-0.5 text-sm font-semibold text-accent-foreground">{{ $impactLabel }}</p>
                 </div>
               </div>
             </section>

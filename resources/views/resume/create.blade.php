@@ -123,7 +123,7 @@
     @csrf
     <span class="badge">Data awal CV</span>
     <h1>Data pribadi</h1>
-    <p class="desc">Isi informasi kontak dasar Anda. Setelah disimpan, Anda akan langsung diarahkan ke generator optimasi CV berbasis AI.</p>
+    <p class="desc">Isi informasi kontak dasar Anda. Setelah disimpan, Anda akan diarahkan ke halaman pembuatan CV terpandu untuk menyusun struktur dengan AI lalu mengisinya sendiri.</p>
 
     @if (session('sukses')) <div class="ok">{{ session('sukses') }}</div> @endif
 
@@ -157,7 +157,7 @@
 
     <div class="actions" style="justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
       <a href="{{ route('cv.create') }}" style="font-size: 14px; font-weight: 600; color: var(--primary);">Sudah punya CV? Langsung ke Optimasi CV</a>
-      <button class="btn" type="submit">Simpan &amp; Lanjut ke Optimasi CV →</button>
+      <button class="btn" type="submit">Simpan &amp; Buat Struktur CV →</button>
     </div>
   </form>
 
